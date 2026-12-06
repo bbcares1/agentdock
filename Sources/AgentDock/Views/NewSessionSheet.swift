@@ -1,0 +1,222 @@
+import SwiftUI
+import AppKit
+import AgentDockCore
+
+/// "New session": pick an agent, a folder and a name.
+@MainActor
+struct NewSessionSheet: View {
+    let model: AppModel
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var selectedAgentID: String = AgentKind.claudeCode.id
+    @State private var folder: URL?
+    @State private var name = ""
+    @State private var nameWasEdited = false
+    @State private var useWorktree = false
+
+    private var selectedAgent: AgentKind {
+        AgentKind.builtIn.first { $0.id == selectedAgentID } ?? .claudeCode
+    }
+
+    private var canStart: Bool {
+        folder != nil && !model.availability(of: selectedAgent).isNotFound
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("New session")
+                    .font(.title2.weight(.semibold))
+                Text("Pick an agent, point it at a folder, and give the session a name.")
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                fieldLabel("Agent")
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    ForEach(AgentKind.builtIn) { agent in
+                        AgentCard(
+                            agent: agent,
+                            availability: model.availability(of: agent),
+                            isSelected: agent.id == selectedAgentID
+                        ) {
+                            selectedAgentID = agent.id
+                        }
+                    }
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                fieldLabel("Folder")
+                HStack(spacing: 8) {
+                    Text(folder.map { ($0.path as NSString).abbreviatingWithTildeInPath } ?? "No folder chosen")
+                        .font(.system(.body, design: .monospaced))
+                        .foregroundStyle(folder == nil ? Color.secondary : Color.primary)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Choose…", action: chooseFolder)
+                }
+                .padding(.leading, 10)
+                .padding(.trailing, 4)
+                .padding(.vertical, 4)
+                .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color(nsColor: .separatorColor)))
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                fieldLabel("Session name")
+                TextField("e.g. Fix flaky retry test", text: Binding(
+                    get: { name },
+                    set: { name = $0; nameWasEdited = true }
+                ))
+                .textFieldStyle(.roundedBorder)
+                Text("Shows in the sidebar and on the tab.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Toggle(isOn: $useWorktree) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Use a separate git worktree")
+                    Text("Not available yet in this version.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .toggleStyle(.switch)
+            .disabled(true)
+            .help("Planned: run the agent in its own git worktree so its edits stay away from your working copy.")
+
+            HStack {
+                if model.availability(of: selectedAgent).isNotFound {
+                    Label("\(selectedAgent.displayName) (`\(selectedAgent.executable)`) was not found on your PATH.", systemImage: "exclamationmark.triangle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Cancel", role: .cancel) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .controlSize(.large)
+                Button {
+                    start()
+                } label: {
+                    Text("Start session  ⏎")
+                }
+                .keyboardShortcut(.defaultAction)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .disabled(!canStart)
+            }
+        }
+        .padding(24)
+        .frame(width: 560)
+        .onAppear {
+            model.refreshAgentAvailability()
+            preselectFirstAvailableAgent()
+        }
+        .onChange(of: model.agentAvailability) { _, _ in
+            preselectFirstAvailableAgent()
+        }
+    }
+
+    private func fieldLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(.secondary)
+    }
+
+    /// If the current choice is not installed, move to the first agent that is.
+    private func preselectFirstAvailableAgent() {
+        guard model.availability(of: selectedAgent).isNotFound else { return }
+        if let firstAvailable = AgentKind.builtIn.first(where: {
+            if case .available = model.availability(of: $0) { return true }
+            return false
+        }) {
+            selectedAgentID = firstAvailable.id
+        }
+    }
+
+    private func chooseFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.prompt = "Choose"
+        panel.message = "Choose the project folder the agent will work in."
+        if let folder {
+            panel.directoryURL = folder
+        }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        folder = url
+        if !nameWasEdited || name.isEmpty {
+            name = url.lastPathComponent
+            nameWasEdited = false
+        }
+    }
+
+    private func start() {
+        guard let folder, canStart else { return }
+        model.createSession(name: name, agent: selectedAgent, folder: folder)
+        dismiss()
+    }
+}
+
+/// A selectable card: radio circle, agent name, availability.
+@MainActor
+struct AgentCard: View {
+    let agent: AgentKind
+    let availability: AgentAvailability
+    let isSelected: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Button(action: select) {
+            HStack(spacing: 10) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(agent.displayName)
+                        .font(.body.weight(.semibold))
+                    HStack(spacing: 4) {
+                        if availability == .checking {
+                            ProgressView().controlSize(.mini)
+                        }
+                        Text(availability.label)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 9)
+                    .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.primary.opacity(0.04))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 9)
+                    .stroke(isSelected ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: isSelected ? 2 : 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 9))
+            .opacity(availability.isNotFound ? 0.55 : 1)
+        }
+        .buttonStyle(.plain)
+        .help(helpText)
+    }
+
+    private var helpText: String {
+        availability.isNotFound
+            ? "\(agent.executable) was not found by your login shell. Install it, or fix PATH in your shell profile."
+            : "Runs \(agent.executable) through your login shell."
+    }
+}
+
+#if DEBUG
+#Preview("New session sheet") {
+    NewSessionSheet(model: PreviewData.model())
+}
+#endif
