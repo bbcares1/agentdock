@@ -47,7 +47,7 @@ struct SessionTab: View {
     private var isWaiting: Bool { session.status == .waiting }
 
     private var closeHelp: String {
-        session.status.isFinished ? "Remove session" : "Close session (terminates the agent)"
+        session.hasExited ? "Remove session" : "Close session (terminates the agent)"
     }
 
     var body: some View {

@@ -48,10 +48,9 @@ extension PromptRule {
         return rule
     }
 
-    /// Phrases and prompt shapes that mean "the agent is waiting for you" once output is quiet.
+    /// Questions and approval dialogs: the agent cannot continue until you answer.
+    /// A match (once output is quiet) means `.waiting`.
     public static let defaultWaitingRules: [PromptRule] = [
-        // Claude Code's idle input box hint.
-        builtIn("claude-shortcuts-hint", #"\? for shortcuts"#, lines: 8),
         // Permission / confirmation questions.
         builtIn("do-you-want", #"\bdo you want to\b"#, lines: 12, caseInsensitive: true),
         builtIn("would-you-like", #"\bwould you like to\b"#, lines: 12, caseInsensitive: true),
@@ -59,16 +58,32 @@ extension PromptRule {
         builtIn("approve", #"\bApprove\b"#, lines: 12),
         builtIn("allow", #"\ballow (this|once|always|command|for this session)\b"#, lines: 12, caseInsensitive: true),
         builtIn("press-enter", #"\bpress enter\b"#, lines: 6, caseInsensitive: true),
-        builtIn("waiting-for-input", #"\bwaiting for (your )?(input|approval|confirmation)\b"#, lines: 6, caseInsensitive: true),
-        // Generic chat-style input hints (Gemini CLI, Codex, ...).
+        builtIn("waiting-for-input", #"\bwaiting for (your )?(approval|confirmation)\b"#, lines: 6, caseInsensitive: true),
+        // A selection menu with the cursor on a numbered option: "❯ 1. Yes", "│ › 2) No".
+        builtIn("selected-option", #"^[\s│┃|]*(❯|›|»|>)\s*\d+[.)]\s"#, lines: 12),
+        // Key hints under a selection menu: "Enter to select · ↑/↓ to navigate · Esc to cancel".
+        builtIn("enter-to-select", #"\benter to (select|confirm|submit)\b"#, lines: 4, caseInsensitive: true),
+        // A question on one of the last few lines (options such as "1. Yes / 2. No" may follow it).
+        builtIn("trailing-question", #"\?$"#, lines: 4)
+    ]
+
+    /// Hints that only appear while an agent's own input box is open and empty, e.g. Claude
+    /// Code's "? for shortcuts". They mean "ready for your next instruction" (`.idle`) and
+    /// are checked *before* the waiting rules, so a question in the agent's last reply
+    /// ("Want me to add tests?") does not count as waiting while its input box is open.
+    public static let defaultInputBoxRules: [PromptRule] = [
+        builtIn("claude-shortcuts-hint", #"\? for shortcuts"#, lines: 8),
         builtIn("type-your-message", #"\btype your message\b"#, lines: 8, caseInsensitive: true),
-        builtIn("send-newline-hint", #"⏎\s*send\b"#, lines: 4, caseInsensitive: true),
+        builtIn("send-newline-hint", #"⏎\s*send\b"#, lines: 4, caseInsensitive: true)
+    ]
+
+    /// Bare prompt shapes. Checked *after* the waiting rules (a numbered menu also starts with
+    /// "❯"); a match means `.idle`: the agent or shell is ready for a new command.
+    public static let defaultInputPromptRules: [PromptRule] = [
         // A prompt character at the start of one of the bottom lines, optionally inside a box: "❯", "> ", "│ > ".
         builtIn("prompt-char-line", #"^[\s│┃|]*(❯|›|»|>)(\s|$)"#, lines: 4),
         // A shell-ish prompt at the very end of the bottom line: "... $", "... %", "... ❯".
-        builtIn("trailing-prompt-char", #"(\$|%|#|❯|>)$"#, lines: 1),
-        // A question on one of the last few lines (options such as "1. Yes / 2. No" may follow it).
-        builtIn("trailing-question", #"\?$"#, lines: 4)
+        builtIn("trailing-prompt-char", #"(\$|%|#|❯|>)$"#, lines: 1)
     ]
 
     /// Phrases that mean "still busy" even if the output happens to be quiet for a moment.

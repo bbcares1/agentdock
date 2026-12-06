@@ -18,7 +18,7 @@ struct SidebarView: View {
                                     NSWorkspace.shared.activateFileViewerSelecting([session.folder])
                                 }
                                 Divider()
-                                if session.status.isFinished {
+                                if session.hasExited {
                                     Button("Remove Session", role: .destructive) {
                                         model.closeSession(session.id)
                                     }

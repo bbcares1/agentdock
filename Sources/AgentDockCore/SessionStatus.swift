@@ -9,9 +9,9 @@ public enum SessionStatus: String, CaseIterable, Hashable, Codable {
     case working
     /// Output went quiet and the screen looks like a prompt / question: the agent needs you.
     case waiting
-    /// Output went quiet for a long time without a recognisable prompt.
+    /// At its prompt (or quiet for a long time) and has not finished a task yet, e.g. just started.
     case idle
-    /// The process exited with status 0.
+    /// The agent finished a task and is back at its prompt, or the process exited with status 0.
     case done
     /// The process exited with a non-zero status, was killed by a signal, or failed to start.
     case error
@@ -36,11 +36,6 @@ public enum SessionStatus: String, CaseIterable, Hashable, Codable {
         case .done: return "Done"
         case .error: return "Error"
         }
-    }
-
-    /// True once the underlying process has exited.
-    public var isFinished: Bool {
-        self == .done || self == .error
     }
 }
 

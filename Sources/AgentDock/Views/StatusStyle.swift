@@ -44,28 +44,33 @@ struct StatusDot: View {
     }
 }
 
-/// Makes a view "breathe" (opacity / glow) about once a second while `isActive`.
+/// Makes a view "breathe" (opacity) about once every two seconds while `isActive`.
+///
+/// Driven by a `TimelineView` rather than `withAnimation(.repeatForever)`: a repeating
+/// animation started in `onAppear` also captures the view's initial layout, so inside a
+/// toolbar or list the view keeps sliding back and forth instead of only fading.
 @MainActor
 struct PulseModifier: ViewModifier {
     let isActive: Bool
-    @State private var phase = false
+
+    /// Seconds for one full fade out and back in.
+    private static let period: TimeInterval = 1.8
 
     func body(content: Content) -> some View {
-        content
-            .opacity(isActive && phase ? 0.55 : 1)
-            .onAppear { restart() }
-            .onChange(of: isActive) { _, _ in restart() }
+        if isActive {
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
+                content.opacity(Self.opacity(at: context.date))
+            }
+        } else {
+            content
+        }
     }
 
-    private func restart() {
-        guard isActive else {
-            phase = false
-            return
-        }
-        phase = false
-        withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {
-            phase = true
-        }
+    /// Smoothly between 1.0 and 0.55.
+    private static func opacity(at date: Date) -> Double {
+        let phase = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
+        let wave = (1 - cos(phase * 2 * .pi)) / 2 // 0 -> 1 -> 0
+        return 1 - 0.45 * wave
     }
 }
 

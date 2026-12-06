@@ -34,7 +34,7 @@ struct MenuBarContentView: View {
     private var needsYou: [SessionController] { model.sessions.filter { $0.status == .waiting } }
     private var running: [SessionController] { model.sessions.filter { $0.status == .working } }
     private var finished: [SessionController] {
-        model.sessions.filter { $0.status == .idle || $0.status.isFinished }
+        model.sessions.filter { $0.status == .idle || $0.status == .done || $0.status == .error }
     }
 
     var body: some View {

@@ -88,6 +88,9 @@ final class AppModel {
         session.onStatusChange = { [weak self] session, old, new in
             self?.sessionStatusChanged(session, from: old, to: new)
         }
+        session.onAttentionEvent = { [weak self] session, event in
+            self?.notify(session, event)
+        }
         sessions.append(session)
         selectedSessionID = session.id
         session.start(shellPath: shellPath)
@@ -100,6 +103,7 @@ final class AppModel {
         guard let index = sessions.firstIndex(where: { $0.id == id }) else { return }
         let session = sessions[index]
         session.onStatusChange = nil
+        session.onAttentionEvent = nil
         session.terminate()
         notifications?.removeNotifications(for: id)
         sessions.remove(at: index)
@@ -203,24 +207,45 @@ final class AppModel {
 
     private func sessionStatusChanged(_ session: SessionController, from old: SessionStatus, to new: SessionStatus) {
         updateDockBadge()
-        if new == .waiting {
-            notifyIfUserIsElsewhere(session)
-        } else if old == .waiting {
-            notifications?.removeNotifications(for: session.id)
+        if old == .waiting {
+            // The question was probably answered, so its banner is stale. Wait a moment first:
+            // a CLI repainting after a focus change briefly leaves "waiting" and comes back.
+            Task { @MainActor [weak self, weak session] in
+                try? await Task.sleep(nanoseconds: UInt64(SessionController.repeatWaitingWindow * 1_000_000_000))
+                guard let self, let session, session.status != .waiting else { return }
+                self.notifications?.removeWaitingNotification(for: session.id)
+            }
         }
     }
 
-    /// Notify only when the user is not already looking at that session.
-    private func notifyIfUserIsElsewhere(_ session: SessionController) {
-        guard !areNotificationsPaused else { return }
-        let lookingAtIt = NSApp.isActive && selectedSessionID == session.id && NSApp.keyWindow?.isVisible == true
-        guard !lookingAtIt else { return }
-        let reason = session.waitingReason ?? "It is waiting for your input."
-        notifications?.postWaiting(
-            sessionID: session.id,
-            title: "\(session.name) needs you",
-            body: "\(session.agent.displayName) · \(session.project): \(reason)"
-        )
+    /// True when AgentDock is the active app and its main window is on screen. Notifications
+    /// are only for when the user is somewhere else.
+    private var isMainWindowInFront: Bool {
+        guard NSApp.isActive, let window = Self.existingMainWindow() else { return false }
+        return window.isVisible && !window.isMiniaturized
+    }
+
+    /// Posts a notification for waiting / done / error, unless the user is in AgentDock or
+    /// notifications are paused. Working and idle never notify.
+    ///
+    /// Title: the project. Body: agent + state, e.g. "Claude Code is waiting for your reply".
+    private func notify(_ session: SessionController, _ event: AttentionEvent) {
+        let inFront = isMainWindowInFront
+        NotificationService.log.info("\(String(describing: event), privacy: .public) for \(session.project, privacy: .public); paused: \(self.areNotificationsPaused, privacy: .public), main window in front: \(inFront, privacy: .public)")
+        guard !areNotificationsPaused, !inFront, let notifications else { return }
+
+        let agent = session.agent.displayName
+        switch event {
+        case .waiting:
+            notifications.postWaiting(sessionID: session.id, title: session.project, body: "\(agent) is waiting for your reply")
+        case .taskDone:
+            notifications.postFinished(sessionID: session.id, title: session.project, body: "\(agent) is done")
+        case .exited(let exit):
+            let body = exit.isSuccess
+                ? "\(agent) is done and has exited"
+                : "\(agent) stopped with an error (\(exit.shortDescription))"
+            notifications.postFinished(sessionID: session.id, title: session.project, body: body)
+        }
     }
 
     private func handleNotificationAction(_ id: UUID, _ action: NotificationService.Action) {

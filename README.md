@@ -10,18 +10,26 @@ each terminal's output and colors the session:
 | Color  | Meaning                                                            |
 |--------|--------------------------------------------------------------------|
 | blue   | **working**: output is streaming                                   |
-| orange | **waiting for you**: output went quiet on a prompt or question     |
-| green  | **idle / done**: quiet with no prompt, or the agent exited with 0  |
+| orange | **waiting for you**: a question or approval dialog is on screen    |
+| green  | **idle**: at its prompt and hasn't done a task yet (e.g. just started) |
+| green  | **done**: finished a task (≥ 3 s of work) and is back at its prompt, or exited with 0 |
 | red    | **error**: the agent exited non-zero or was killed                 |
 
-When a session starts waiting, its tab and sidebar row pulse orange, the Dock icon shows a
-badge with the number of waiting sessions, and a macOS notification (Approve / Deny / Open)
-appears if you're looking somewhere else. A menu bar extra lists every session under
-**Needs you / Running / Finished** and jumps to a session when you click it.
+When a session starts waiting, its tab and sidebar row pulse orange and the Dock icon shows a
+badge with the number of waiting sessions.
 
-AgentDock never approves anything on its own. The **Approve ⏎** and **Deny ⎋** chips (in the
-waiting bar, the menu bar and the notification) only send a Return or Escape keystroke to that
-terminal when you click them.
+macOS notifications are sent for **waiting**, **done** and **error** (never for working or
+idle), and only while you are not in AgentDock's main window. The title is the project folder
+and the body says which agent and what happened, e.g. *test — Claude Code is waiting for your
+reply*, *Claude Code is done*, *Claude Code stopped with an error (exit code 1)*. A session that
+leaves "waiting" and comes back within 3 s (the CLI repainting after a focus change) is not
+notified twice. Notifications need the `.app` bundle from `Scripts/make-app.sh`; a bare
+`swift run` / Xcode executable has no bundle id and shows none. A menu bar extra lists every
+session under **Needs you / Running / Finished** and jumps to a session when you click it.
+
+AgentDock never approves anything on its own. You answer in the CLI itself; the **Approve ⏎**
+and **Deny ⎋** buttons (in the menu bar and the notification) only send a Return or Escape
+keystroke to that terminal when you click them.
 
 Inspired by the idea behind [AgentDE](https://github.com/AgentDE/agentde). It shares no code
 and no branding with it. UI follows the design mock in Figma:
@@ -125,20 +133,26 @@ for tests).
      signal, or unknown). This status is final. SwiftTerm reports the raw `waitpid` status, and
      `ExitStatus` decodes it.
   2. If there was output within the last `waitingQuietThreshold` seconds (default **1.5 s**),
-     the status is **working**.
+     the status is **working**. Only output with visible characters counts: invisible control
+     sequences (such as Claude Code's terminal-title spinner while it waits for your answer)
+     don't, and neither does output in the first second after the terminal is resized (the
+     agent repainting its screen) or in the half second after you press a key (your echo).
   3. If a *busy* rule matches the bottom lines, such as `esc to interrupt`, the status is
      **working**.
-  4. If a *waiting* rule matches the bottom lines, the status is **waiting**. The matching line
-     appears in the waiting bar and in the notification.
-  5. If output has been quiet for `idleQuietThreshold` seconds (default **30 s**), the status is
+  4. If an *input box* rule matches (`? for shortcuts`, `Type your message`, `⏎ send`), the
+     agent's empty input box is open, so the status is **idle**: ready for your next instruction.
+  5. If a *waiting* rule matches the bottom lines, the status is **waiting**. The matching line
+     appears in the notification.
+  6. If an *input prompt* rule matches (a line starting with `❯ › » >`, even inside a `│` box,
+     or a bottom line ending in `$ % # ❯ >`), the status is **idle**.
+  7. If output has been quiet for `idleQuietThreshold` seconds (default **30 s**), the status is
      **idle**.
-  6. Otherwise the status is **working**, treated as a short pause.
-- The built-in waiting rules (`PromptRule.defaultWaitingRules`) match: `? for shortcuts`,
-  `Do you want to …`, `Would you like to …`, `(y/n)`, `[Y/n]`, `(yes/no)`, `Approve`,
-  `Allow once/always/command…`, `Press Enter`, `Waiting for input/approval`,
-  `Type your message`, `⏎ send`, a line starting with a prompt character (`❯`, `›`, `»`, `>`,
-  even inside a `│` box), a line ending in `$ % # ❯ >`, and a question mark at the end of one
-  of the last few lines. Each rule only looks at the last *N* lines that have content.
+  8. Otherwise the status is **working**, treated as a short pause.
+- The built-in waiting rules (`PromptRule.defaultWaitingRules`) are questions and approval
+  dialogs: `Do you want to …`, `Would you like to …`, `(y/n)`, `[Y/n]`, `(yes/no)`, `Approve`,
+  `Allow once/always/command…`, `Press Enter`, `Waiting for approval/confirmation`, a numbered
+  menu with the cursor on an option (`❯ 1. Yes`), and a question mark at the end of one of the
+  last few lines. Each rule only looks at the last *N* lines that have content.
 
 ### Tuning
 
@@ -176,7 +190,7 @@ Sources/
     Model/                          AppModel (sessions, timer, badge), SessionController
     Terminal/                       LocalProcessTerminalView subclass + SwiftUI host
     Services/                       AgentLocator (login-shell lookup), NotificationService
-    Views/                          sidebar, tabs, detail/waiting bar, status bar,
+    Views/                          sidebar, tabs, session detail, status bar,
                                     new-session sheet, menu bar dropdown
     Preview/PreviewData.swift       DEBUG-only illustrative sessions for #Previews
 Tests/AgentDockCoreTests/           XCTest unit tests for the core library

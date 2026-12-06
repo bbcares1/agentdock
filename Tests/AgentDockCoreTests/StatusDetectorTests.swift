@@ -74,14 +74,16 @@ final class StatusDetectorTests: XCTestCase {
 
     // MARK: Prompt-like patterns
 
-    func testClaudeShortcutsHint() {
+    /// Claude Code's empty input box: ready for an instruction, not asking anything.
+    func testClaudeShortcutsHintIsIdle() {
         let screen = """
         ╭──────────────────────────────────────╮
         │ >                                    │
         ╰──────────────────────────────────────╯
           ? for shortcuts
         """
-        XCTAssertEqual(feedThenWait(screen, 3), .waiting)
+        XCTAssertEqual(feedThenWait(screen, 3), .idle)
+        XCTAssertNil(detector.waitingReason)
     }
 
     func testDoYouWantToProceed() {
@@ -102,16 +104,16 @@ final class StatusDetectorTests: XCTestCase {
         }
     }
 
-    func testHeavyCheckPromptChar() {
-        XCTAssertEqual(feedThenWait("Done editing.\n❯ ", 3), .waiting)
+    func testHeavyCheckPromptCharIsIdle() {
+        XCTAssertEqual(feedThenWait("Done editing.\n❯ ", 3), .idle)
     }
 
-    func testGreaterThanPrompt() {
-        XCTAssertEqual(feedThenWait("All tests passed.\n> ", 3), .waiting)
+    func testGreaterThanPromptIsIdle() {
+        XCTAssertEqual(feedThenWait("All tests passed.\n> ", 3), .idle)
     }
 
-    func testBoxedGreaterThanPrompt() {
-        XCTAssertEqual(feedThenWait("│ > Try \"fix lint errors\"  │\n", 3), .waiting)
+    func testBoxedGreaterThanPromptIsIdle() {
+        XCTAssertEqual(feedThenWait("│ > Try \"fix lint errors\"  │\n", 3), .idle)
     }
 
     func testApprove() {
@@ -126,8 +128,8 @@ final class StatusDetectorTests: XCTestCase {
         XCTAssertEqual(feedThenWait("Run this command?\n", 3), .waiting)
     }
 
-    func testShellStylePromptAtEndOfLastLine() {
-        XCTAssertEqual(feedThenWait("me@mac api-gateway % ", 3), .waiting)
+    func testShellStylePromptAtEndOfLastLineIsIdle() {
+        XCTAssertEqual(feedThenWait("me@mac api-gateway % ", 3), .idle)
     }
 
     func testPlainOutputIsNotAPrompt() {
@@ -200,7 +202,7 @@ final class StatusDetectorTests: XCTestCase {
         detector.ingest(bytes[..<splitIndex])
         detector.ingest(bytes[splitIndex...])
         clock.advance(by: 3)
-        XCTAssertEqual(detector.evaluate(), .waiting)
+        XCTAssertEqual(detector.evaluate(), .idle)
         XCTAssertEqual(detector.recentStreamLines.last, "❯")
     }
 
@@ -295,5 +297,217 @@ final class StatusDetectorTests: XCTestCase {
         XCTAssertEqual(detector.bytesReceived, 5)
         clock.advance(by: 1.25)
         XCTAssertEqual(detector.quietDuration, 1.25, accuracy: 0.0001)
+    }
+}
+
+// MARK: Resize redraws
+
+extension StatusDetectorTests {
+    /// Regression: the waiting bar shrinks the terminal, the agent repaints on SIGWINCH, and
+    /// that repaint used to flip the status back to working every ~2 s.
+    func testRedrawAfterResizeKeepsWaiting() {
+        XCTAssertEqual(feedThenWait("Do you want to proceed?\n", 2.0), .waiting)
+        let changedAt = detector.statusChangedAt
+
+        detector.terminalResized()
+        clock.advance(by: 0.1)
+        XCTAssertFalse(detector.ingest(text: "\u{1B}[2J\u{1B}[HDo you want to proceed?\n"))
+        XCTAssertEqual(detector.evaluate(), .waiting)
+
+        clock.advance(by: 2.0)
+        XCTAssertEqual(detector.evaluate(), .waiting)
+        XCTAssertEqual(detector.statusChangedAt, changedAt)
+    }
+
+    func testOutputAfterResizeGraceCountsAsActivity() {
+        XCTAssertEqual(feedThenWait("Do you want to proceed?\n", 2.0), .waiting)
+        detector.terminalResized()
+        clock.advance(by: 1.5)
+        XCTAssertTrue(detector.ingest(text: "Running tool…\n"))
+        XCTAssertEqual(detector.evaluate(), .working)
+    }
+}
+
+// MARK: Idle vs waiting
+
+extension StatusDetectorTests {
+    /// A freshly started Claude Code session that has not been given anything to do.
+    func testFreshClaudeCodeScreenIsIdle() {
+        let screen = [
+            "╭───────────────────────────────────────────╮",
+            "│ ✻ Welcome to Claude Code!                 │",
+            "│   /help for help, /status for your setup  │",
+            "╰───────────────────────────────────────────╯",
+            "",
+            " Tips for getting started:",
+            " 1. Ask Claude to create a new app or clone a repository",
+            " 2. Use Claude to help with file analysis, editing, bash commands and git",
+            "",
+            "╭───────────────────────────────────────────╮",
+            "│ > Try \"how does <filepath> work?\"         │",
+            "╰───────────────────────────────────────────╯",
+            "  ? for shortcuts"
+        ]
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: screen), .idle)
+    }
+
+    /// The agent's last reply ends with a question, but its input box is open: idle.
+    func testQuestionInReplyAboveOpenInputBoxIsIdle() {
+        let screen = [
+            "⏺ All 42 tests pass. Want me to commit this?",
+            "╭───────────────────────────────────────────╮",
+            "│ >                                         │",
+            "╰───────────────────────────────────────────╯",
+            "  ? for shortcuts"
+        ]
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: screen), .idle)
+    }
+
+    func testNumberedSelectionMenuIsWaiting() {
+        let screen = [
+            "Choose an option:",
+            "❯ 1. Apply patch",
+            "  2. Skip"
+        ]
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: screen), .waiting)
+        XCTAssertEqual(detector.waitingReason, "❯ 1. Apply patch")
+    }
+
+    /// Typing into the CLI echoes characters back; that is not the agent working.
+    func testKeystrokeEchoDoesNotLeaveWaiting() {
+        XCTAssertEqual(feedThenWait("Do you want to proceed?\n❯ 1. Yes\n  2. No\n", 3), .waiting)
+        detector.userTyped()
+        clock.advance(by: 0.05)
+        XCTAssertFalse(detector.ingest(text: "\u{1B}[2A❯ 1. Yes\n  2. No\n"))
+        XCTAssertEqual(detector.evaluate(), .waiting)
+    }
+
+    func testOutputAfterKeystrokeEchoCountsAsActivity() {
+        XCTAssertEqual(feedThenWait("Do you want to proceed?\n", 3), .waiting)
+        detector.userTyped()
+        clock.advance(by: 0.6)
+        XCTAssertTrue(detector.ingest(text: "Running go test…\n"))
+        XCTAssertEqual(detector.evaluate(), .working)
+    }
+
+    func testBusyHintBeatsInputBox() {
+        let screen = [
+            "✻ Thinking… (12s · esc to interrupt)",
+            "╭──────────────╮",
+            "│ >            │",
+            "╰──────────────╯",
+            "  ? for shortcuts"
+        ]
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: screen), .working)
+    }
+}
+
+// MARK: Invisible output
+
+extension StatusDetectorTests {
+    /// Claude Code keeps animating the terminal title (OSC 0) while an AskUserQuestion menu
+    /// waits for an answer. Those bytes change nothing on screen and must not mean "working".
+    func testTitleSpinnerDoesNotKeepSessionWorking() {
+        let menu = [
+            "□ Color",
+            "Red or blue?",
+            "❯ 1. Red",
+            "     Choose red.",
+            "  2. Blue",
+            "     Choose blue.",
+            "  3. Type something.",
+            "────────────────────",
+            "  4. Chat about this",
+            "Enter to select · ↑/↓ to navigate · Esc to cancel"
+        ]
+        detector.ingest(text: menu.joined(separator: "\n"))
+        for frame in ["✳", "✶", "✻", "✽", "✢", "·"] {
+            clock.advance(by: 0.5)
+            XCTAssertFalse(detector.ingest(text: "\u{1B}]0;\(frame) Claude Code\u{07}\u{1B}[?25l"))
+        }
+        XCTAssertEqual(detector.evaluate(screenLines: menu), .waiting)
+    }
+
+    func testVisibleOutputStillCountsAsActivity() {
+        XCTAssertEqual(feedThenWait("Do you want to proceed?\n", 3), .waiting)
+        XCTAssertTrue(detector.ingest(text: "\u{1B}[2K\r✻ Thinking…"))
+        XCTAssertEqual(detector.evaluate(), .working)
+    }
+}
+
+// MARK: Idle vs done
+
+extension StatusDetectorTests {
+    private var claudeInputBox: [String] {
+        ["╭──────────╮", "│ >        │", "╰──────────╯", "  ? for shortcuts"]
+    }
+
+    /// Back at the prompt after `seconds` of streaming output.
+    private func runTask(for seconds: TimeInterval) -> SessionStatus {
+        var elapsed: TimeInterval = 0
+        while elapsed < seconds {
+            detector.ingest(text: "⏺ working…\n")
+            clock.advance(by: 0.5)
+            elapsed += 0.5
+            detector.evaluate()
+        }
+        clock.advance(by: 2)
+        return detector.evaluate(screenLines: claudeInputBox)
+    }
+
+    func testStartupPromptIsIdleThenFinishedTaskIsDone() {
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: claudeInputBox), .idle)
+        XCTAssertEqual(detector.completedTaskCount, 0)
+
+        XCTAssertEqual(runTask(for: 5), .done)
+        XCTAssertEqual(detector.completedTaskCount, 1)
+        XCTAssertEqual(detector.lastTaskDuration ?? 0, 7, accuracy: 0.6)
+    }
+
+    func testShortBlipReturnsToPreviousReadyStatus() {
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: claudeInputBox), .idle)
+        // A redraw shorter than the minimum task: idle stays idle.
+        XCTAssertEqual(runTask(for: 0.5), .idle)
+        XCTAssertEqual(detector.completedTaskCount, 0)
+
+        XCTAssertEqual(runTask(for: 5), .done)
+        // A blip after a finished task: back to done, without counting a new task.
+        XCTAssertEqual(runTask(for: 0.5), .done)
+        XCTAssertEqual(detector.completedTaskCount, 1)
+    }
+
+    func testTaskWithQuestionInTheMiddleIsOneTask() {
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: claudeInputBox), .idle)
+        detector.ingest(text: "⏺ working…\n")
+        XCTAssertEqual(detector.evaluate(), .working)
+        clock.advance(by: 2)
+        XCTAssertEqual(detector.evaluate(screenLines: ["Do you want to proceed?", "❯ 1. Yes", "  2. No"]), .waiting)
+        XCTAssertEqual(runTask(for: 2), .done)
+        XCTAssertEqual(detector.completedTaskCount, 1)
+    }
+
+    func testStartupQuestionIsNotATask() {
+        // e.g. "Do you trust the files in this folder?" right after launch.
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: ["Do you trust the files in this folder?", "❯ 1. Yes", "  2. No"]), .waiting)
+        detector.ingest(text: "ok\n")
+        clock.advance(by: 2)
+        XCTAssertEqual(detector.evaluate(screenLines: claudeInputBox), .idle)
+    }
+
+    func testExitAfterDoneKeepsDoneButMovesChangedAt() {
+        XCTAssertEqual(runTask(for: 5), .idle) // the first prompt after launch is startup, not a task
+        XCTAssertEqual(runTask(for: 5), .done)
+        let doneAt = detector.statusChangedAt
+        clock.advance(by: 10)
+        XCTAssertEqual(detector.processExited(rawWaitStatus: 0), .done)
+        XCTAssertGreaterThan(detector.statusChangedAt, doneAt)
     }
 }

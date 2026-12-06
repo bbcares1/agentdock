@@ -24,6 +24,18 @@ final class SessionController: Identifiable {
 
     /// Called whenever `status` changes: (session, old, new). Set by `AppModel`.
     @ObservationIgnored var onStatusChange: ((SessionController, SessionStatus, SessionStatus) -> Void)?
+    /// Called for the moments worth telling the user about (see `AttentionEvent`). Set by `AppModel`.
+    @ObservationIgnored var onAttentionEvent: ((SessionController, AttentionEvent) -> Void)?
+    /// `detector.completedTaskCount` as of the last sync, to spot a newly finished task.
+    @ObservationIgnored private var seenCompletedTasks = 0
+    /// When the session last stopped waiting. Back to waiting within `repeatWaitingWindow`
+    /// counts as the same question (e.g. the CLI repainted after a focus change or a click),
+    /// so the user is not notified twice.
+    @ObservationIgnored private var lastLeftWaitingAt: Date?
+    static let repeatWaitingWindow: TimeInterval = 3
+
+    /// True once the agent's process has exited.
+    var hasExited: Bool { exitStatus != nil }
 
     private let detector: StatusDetector
     @ObservationIgnored private var _terminalView: AgentTerminalView?
@@ -86,6 +98,12 @@ final class SessionController: Identifiable {
         view.onExit = { [weak self] rawStatus in
             self?.handleExit(rawStatus)
         }
+        view.onResize = { [weak self] in
+            self?.detector.terminalResized()
+        }
+        view.onUserInput = { [weak self] in
+            self?.detector.userTyped()
+        }
         _terminalView = view
         return view
     }
@@ -113,19 +131,8 @@ final class SessionController: Identifiable {
     /// Sends raw text to the agent as if typed. Used by the quick-reply chips; only ever
     /// called in response to a user click.
     func send(_ text: String) {
-        guard hasStarted, !status.isFinished else { return }
+        guard hasStarted, !hasExited else { return }
         terminalView.send(txt: text)
-    }
-
-    /// Sends a reply line: the text, then Return slightly later so TUIs that treat a single
-    /// chunk containing "\r" as a paste still see a separate Enter key press.
-    func sendReply(_ text: String) {
-        guard !text.isEmpty else { return }
-        send(text)
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 80_000_000)
-            self?.send("\r")
-        }
     }
 
     /// Terminates the process (SIGTERM via SwiftTerm). Safe to call more than once.
@@ -153,10 +160,11 @@ final class SessionController: Identifiable {
     }
 
     private func handleOutput(_ bytes: ArraySlice<UInt8>) {
-        detector.ingest(bytes)
+        let countedAsActivity = detector.ingest(bytes)
         // Flip to "working" immediately when output resumes (e.g. after the user answered),
-        // instead of waiting for the next timer tick.
-        if status != .working {
+        // instead of waiting for the next timer tick. A repaint after a resize or the echo of
+        // the user's own typing is not activity and must not flip it.
+        if countedAsActivity, status != .working {
             detector.evaluate()
             syncFromDetector()
         }
@@ -170,16 +178,38 @@ final class SessionController: Identifiable {
     private func syncFromDetector() {
         let old = status
         let new = detector.status
+        let justExited = exitStatus == nil && detector.exitStatus != nil
         if waitingReason != detector.waitingReason {
             waitingReason = detector.waitingReason
         }
         if exitStatus != detector.exitStatus {
             exitStatus = detector.exitStatus
         }
-        guard old != new else { return }
-        status = new
-        statusChangedAt = detector.statusChangedAt
-        onStatusChange?(self, old, new)
+        if old != new {
+            status = new
+            statusChangedAt = detector.statusChangedAt
+            onStatusChange?(self, old, new)
+        } else if justExited {
+            // e.g. a session already "done" with its task, then /exit: same status, new meaning.
+            statusChangedAt = detector.statusChangedAt
+        }
+
+        if justExited, let exit = exitStatus {
+            onAttentionEvent?(self, .exited(exit))
+        } else if old != new, new == .waiting, !isRepeatOfRecentWaiting {
+            onAttentionEvent?(self, .waiting)
+        } else if old != new, new == .done, detector.completedTaskCount > seenCompletedTasks {
+            onAttentionEvent?(self, .taskDone(duration: detector.lastTaskDuration ?? 0))
+        }
+        seenCompletedTasks = detector.completedTaskCount
+        if old == .waiting, new != .waiting {
+            lastLeftWaitingAt = statusChangedAt
+        }
+    }
+
+    private var isRepeatOfRecentWaiting: Bool {
+        guard let left = lastLeftWaitingAt else { return false }
+        return statusChangedAt.timeIntervalSince(left) < Self.repeatWaitingWindow
     }
 
     /// "Claude Code · Waiting 1 m", "Gemini CLI · Done", "Claude Code · Exit code 1".
@@ -189,12 +219,24 @@ final class SessionController: Identifiable {
         case .working, .waiting, .idle:
             return "\(agent.displayName) · \(status.displayName) \(elapsed)"
         case .done:
-            return "\(agent.displayName) · Done \(elapsed) ago"
+            return hasExited
+                ? "\(agent.displayName) · Exited \(elapsed) ago"
+                : "\(agent.displayName) · Done \(elapsed) ago"
         case .error:
             let detail = exitStatus?.shortDescription.capitalizedFirst ?? "Error"
             return "\(agent.displayName) · \(detail)"
         }
     }
+}
+
+/// Something a session did that the user may want a notification about.
+enum AttentionEvent {
+    /// A question or approval dialog is waiting for the user.
+    case waiting
+    /// The agent finished a task and is back at its prompt.
+    case taskDone(duration: TimeInterval)
+    /// The process exited (status 0 -> done, anything else -> error).
+    case exited(ExitStatus)
 }
 
 extension String {

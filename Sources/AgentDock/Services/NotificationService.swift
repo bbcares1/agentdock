@@ -1,7 +1,9 @@
 import AppKit
 import UserNotifications
+import os
 
-/// Posts "session needs you" notifications with Approve / Deny / Open actions.
+/// Posts "session needs you" notifications with Approve / Deny / Open actions, and
+/// "session finished" notifications with an Open action.
 ///
 /// `UNUserNotificationCenter` only works inside a real `.app` bundle with a bundle identifier;
 /// a bare `swift run` executable has none (and calling `.current()` there can crash). In that
@@ -15,10 +17,13 @@ final class NotificationService: NSObject {
     }
 
     static let categoryIdentifier = "agentdock.waiting"
+    static let finishedCategoryIdentifier = "agentdock.finished"
     static let sessionIDKey = "sessionID"
 
     /// Invoked when the user clicks a notification or one of its buttons.
     var onAction: ((UUID, Action) -> Void)?
+
+    nonisolated static let log = Logger(subsystem: "dev.local.agentdock", category: "notifications")
 
     /// True when running from a proper app bundle, so notifications can be used.
     let isSupported: Bool
@@ -28,6 +33,7 @@ final class NotificationService: NSObject {
         let bundle = Bundle.main
         self.isSupported = bundle.bundleIdentifier != nil && bundle.bundleURL.pathExtension == "app"
         super.init()
+        Self.log.info("notifications supported: \(self.isSupported, privacy: .public) (bundle \(bundle.bundleIdentifier ?? "nil", privacy: .public) at \(bundle.bundleURL.path, privacy: .public))")
         guard isSupported else { return }
 
         let center = UNUserNotificationCenter.current()
@@ -41,36 +47,72 @@ final class NotificationService: NSObject {
             intentIdentifiers: [],
             options: []
         )
-        center.setNotificationCategories([category])
+        let finished = UNNotificationCategory(
+            identifier: Self.finishedCategoryIdentifier,
+            actions: [open],
+            intentIdentifiers: [],
+            options: []
+        )
+        center.setNotificationCategories([category, finished])
     }
 
     /// Asks for permission once (the first time we have something to show).
     func requestAuthorizationIfNeeded() {
         guard isSupported, !authorizationRequested else { return }
         authorizationRequested = true
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
+            Self.log.info("authorization granted: \(granted, privacy: .public) error: \(String(describing: error), privacy: .public)")
+        }
     }
 
     func postWaiting(sessionID: UUID, title: String, body: String) {
+        post(sessionID: sessionID, title: title, body: body, category: Self.categoryIdentifier)
+    }
+
+    func postFinished(sessionID: UUID, title: String, body: String) {
+        post(sessionID: sessionID, title: title, body: body, category: Self.finishedCategoryIdentifier)
+    }
+
+    /// One request id per session and kind: a newer banner of the same kind replaces the older
+    /// one, and removing a stale "waiting" banner never removes a "done" one.
+    private static func requestID(_ sessionID: UUID, category: String) -> String {
+        "\(sessionID.uuidString).\(category)"
+    }
+
+    private func post(sessionID: UUID, title: String, body: String, category: String) {
         guard isSupported else { return }
         requestAuthorizationIfNeeded()
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        content.categoryIdentifier = Self.categoryIdentifier
+        content.categoryIdentifier = category
         content.userInfo = [Self.sessionIDKey: sessionID.uuidString]
         content.threadIdentifier = sessionID.uuidString
-        // Reusing the session ID as the request ID replaces an older banner for the same session.
-        let request = UNNotificationRequest(identifier: sessionID.uuidString, content: content, trigger: nil)
-        UNUserNotificationCenter.current().add(request) { _ in }
+        let request = UNNotificationRequest(identifier: Self.requestID(sessionID, category: category), content: content, trigger: nil)
+        Self.log.info("posting \(category, privacy: .public) notification: \(title, privacy: .public) – \(body, privacy: .public)")
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error {
+                Self.log.error("posting failed: \(String(describing: error), privacy: .public)")
+            }
+        }
     }
 
+    /// Removes the session's "waiting" banner (its question was answered).
+    func removeWaitingNotification(for sessionID: UUID) {
+        remove([Self.requestID(sessionID, category: Self.categoryIdentifier)])
+    }
+
+    /// Removes all of the session's banners.
     func removeNotifications(for sessionID: UUID) {
+        remove([Self.categoryIdentifier, Self.finishedCategoryIdentifier].map { Self.requestID(sessionID, category: $0) })
+    }
+
+    private func remove(_ ids: [String]) {
         guard isSupported else { return }
         let center = UNUserNotificationCenter.current()
-        center.removeDeliveredNotifications(withIdentifiers: [sessionID.uuidString])
-        center.removePendingNotificationRequests(withIdentifiers: [sessionID.uuidString])
+        center.removeDeliveredNotifications(withIdentifiers: ids)
+        center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
     fileprivate func handle(sessionIDString: String?, actionIdentifier: String) {
