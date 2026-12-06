@@ -18,7 +18,9 @@ final class NotificationService: NSObject {
 
     static let categoryIdentifier = "agentdock.waiting"
     static let finishedCategoryIdentifier = "agentdock.finished"
-    static let sessionIDKey = "sessionID"
+    /// Immutable `String`, so the nonisolated notification callback can read it.
+    /// Without `nonisolated`, the class's `@MainActor` isolation applies and Swift 6 rejects the read.
+    nonisolated static let sessionIDKey = "sessionID"
 
     /// Invoked when the user clicks a notification or one of its buttons.
     var onAction: ((UUID, Action) -> Void)?
