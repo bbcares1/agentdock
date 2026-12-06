@@ -60,7 +60,9 @@ final class PermissionCenter {
 
     func refresh() {
         guard isLive, notificationsSupported else { return }
-        NotificationPermissionProbe.currentState { state in
+        // `[weak self]` on both closures: the outer one runs on a background queue and only
+        // hands the weak reference to the MainActor hop, which does the actual state change.
+        NotificationPermissionProbe.currentState { [weak self] state in
             Task { @MainActor [weak self] in
                 self?.update(.notifications, to: state)
             }
@@ -91,7 +93,7 @@ final class PermissionCenter {
         switch permission {
         case .notifications:
             guard notificationsSupported else { return }
-            NotificationPermissionProbe.requestAuthorization {
+            NotificationPermissionProbe.requestAuthorization { [weak self] in
                 Task { @MainActor [weak self] in
                     self?.refresh()
                 }

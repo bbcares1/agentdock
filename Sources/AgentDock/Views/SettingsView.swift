@@ -12,12 +12,17 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Appearance") {
+                // Segmented (NSSegmentedControl): each option is its own accessibility element
+                // with its own frame. The `.radioGroup` style exposed all three as "Theme" at
+                // the same position.
                 Picker("Theme", selection: $themeRawValue) {
                     ForEach(AppTheme.allCases) { option in
-                        Text(option.displayName).tag(option.rawValue)
+                        Text(option.displayName)
+                            .accessibilityLabel(Text(option.displayName))
+                            .tag(option.rawValue)
                     }
                 }
-                .pickerStyle(.radioGroup)
+                .pickerStyle(.segmented)
             }
 
             Section("Launch") {

@@ -34,8 +34,8 @@ struct WelcomeView: View {
             .padding(.top, 8)
             Spacer()
             Text("You can show this screen at every launch in Settings (⌘,).")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
                 .padding(.bottom, 18)
         }
         .padding(.horizontal, 40)

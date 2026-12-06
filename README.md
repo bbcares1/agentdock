@@ -329,7 +329,7 @@ The v0.2 changes were written on Linux. Here is what that means:
     handlers, which hop back to the main actor with `Task { @MainActor in … }`.
   - `NSApp.appearance` for the theme, and whether the menu bar extra's label keeps following
     the menu bar (not the forced theme).
-  - The `Settings` scene with a grouped `Form` and `.pickerStyle(.radioGroup)`;
+  - The `Settings` scene with a grouped `Form` and `.pickerStyle(.segmented)` (per-option accessibility labels);
     `.task` / `.onReceive(NotificationCenter.default.publisher(for:))` for auto-refresh.
   - The `x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=…` deep link
     (it falls back to the general Notifications pane).
