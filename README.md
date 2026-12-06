@@ -37,8 +37,12 @@ Inspired by the idea behind [AgentDE](https://github.com/AgentDE/agentde). It sh
 and no branding with it. UI follows the design mock in Figma:
 <https://www.figma.com/design/n9rCaXetqBZ7c9ST8KGuHd>.
 
-**No screenshots yet.** This first version was written on a Linux machine without Xcode, so
-it hasn't been run. See [Unverified / known gaps](#unverified--known-gaps).
+v0.1.0 has been built and tested on macOS (Xcode 27.2: 0 warnings, 86 tests passing).
+
+> **v0.2 unverified.** The v0.2 features (Settings window and theme, ⌘J quick navigation,
+> ⌘1–⌘9, welcome screen, permission check) were written on a Linux machine. Only
+> `AgentDockCore` and its tests were compiled and run there; **the macOS app target has not
+> been compiled with these changes yet.** See [v0.2 status](#v02-status-unverified).
 
 ## Requirements
 
@@ -70,8 +74,9 @@ swift test                  # runs the AgentDockCore unit tests
 
 A SwiftPM executable isn't an app bundle and has no bundle identifier, and macOS
 notifications (`UNUserNotificationCenter`) need one. When AgentDock runs as a bare executable
-(`swift run`, or Run from Xcode with the package scheme), it **turns notifications off without
-any message**. Everything else still works: status colors, Dock badge, menu bar.
+(`swift run`, or Run from Xcode with the package scheme), it **turns notifications off**. The
+permission screen and Settings list them as *Unavailable*. Everything else still works: status
+colors, Dock badge, menu bar.
 
 To get notifications, wrap the build in a minimal app bundle:
 
@@ -108,11 +113,95 @@ use, macOS asks for permission to show notifications.
    and process when you switch between them.
 4. When a session is waiting, use the chips under the terminal, type a reply in the reply
    field, or click into the terminal and type as usual.
-5. Shortcuts: ⌘1–⌘9 select a session, ⌘J jumps to the next waiting one, ⇧⌘W closes the
-   current session (this stops the agent), ⌘O brings the window forward.
+5. Shortcuts: ⌘J opens quick navigation, ⌘1–⌘9 go to a session, ⌥⌘J jumps to the next
+   waiting one, ⇧⌘W closes the current session (this stops the agent), ⌘O brings the window
+   forward. See [Keyboard shortcuts](#keyboard-shortcuts).
 6. Menu bar: the light takes the most urgent color across all sessions (red > orange >
    blue > green), next to the number of waiting sessions. From the dropdown you can jump to a
    session, approve a waiting one, open a new session, or pause notifications for an hour.
+
+### Keyboard shortcuts
+
+| Shortcut | Action |
+|----------|--------|
+| ⌘J       | Open / close **quick navigation**: every session with its status dot, agent and shortcut |
+| ⌘1 … ⌘9  | Go to the 1st … 9th session (same order as the tabs and the quick-navigation list) |
+| ⌥⌘J      | Jump to the next session waiting for you (also the orange "N waiting" toolbar pill) |
+| ⌘N       | New session |
+| ⇧⌘W      | Close the current session (stops the agent) |
+| ⌘O       | Bring the AgentDock window forward |
+| ⌘,       | Settings |
+
+Quick navigation is a floating panel styled like the menu bar dropdown. ↑ / ↓ move the
+highlight, Return opens the highlighted session, Escape (or clicking elsewhere) closes it, and
+clicking a row opens that session. Picking a session selects it in the main window and brings
+the window forward. The list is in tab order (the order sessions were opened), so a session
+keeps its number while its status changes. The first nine rows show ⌘1–⌘9; from the tenth on
+there is no number shortcut.
+
+⌘J and ⌘1–⌘9 work while the terminal has keyboard focus and while the quick-navigation panel
+is open. AgentDock catches them with an in-app `NSEvent` local monitor that runs before the
+menus and before the focused view (this needs no Accessibility permission). In other windows,
+such as Settings, the same shortcuts go through the **Session** menu.
+
+*Why ⌘J did nothing in v0.1:* ⌘J was "jump to the next *waiting* session". With nobody waiting
+it returned without doing anything, and with one waiting session that was already selected (the
+usual case, because a new session is selected when it opens) it re-selected the same session.
+The menu item was always enabled and gave no feedback, so ⌘J looked broken. The terminal didn't
+swallow it: SwiftTerm 1.18 doesn't override `performKeyEquivalent`. ⌘J now opens quick
+navigation. The old behavior moved to ⌥⌘J, which beeps when there's nowhere to go.
+
+### Settings
+
+**AgentDock > Settings…** (⌘,):
+
+- **Theme**: *Follow System*, *Light* or *Dark*. It applies instantly to every AgentDock window
+  (main window, Settings, menu bar dropdown, welcome / permission screens, quick navigation)
+  by setting `NSApp.appearance`, and is stored in `UserDefaults` (`appTheme` = `system` /
+  `light` / `dark`; anything else reads as *Follow System*). The embedded terminal keeps its
+  own dark colors.
+- **Show welcome screen at launch**: off by default (see below).
+- **Permissions**: the same status rows and **Go Enable** buttons as the permission screen.
+
+### Welcome screen and permissions
+
+At launch the main window can show, in order: **welcome** → **permission check** → sessions.
+
+**Welcome screen** (app icon, name, tagline, **Continue**): shown on the **first launch**, and
+again once if a later version changes the onboarding. After that it's only shown if you turn
+on *Show welcome screen at launch* in Settings. AgentDock is a tool you reopen many times a
+day, and a splash screen on every launch would just be in the way. First-run users still get
+the introduction and the permission walkthrough. (`WelcomePolicy` in AgentDockCore; stored as
+`welcomeCompletedVersion` and `showWelcomeAtLaunch`.)
+
+**Permission check**: always shown right after the welcome screen. On other launches it's
+skipped unless a *required* permission is missing. If it is, the screen stays up until the
+permission is granted, then moves on by itself.
+
+| Permission | Required? | Why |
+|------------|-----------|-----|
+| Notifications | Optional | Banners when a session waits, finishes or fails while you're elsewhere. Status colors, the Dock badge and the menu bar work without them, so declining must not lock you out of your agents. |
+
+That is the only permission AgentDock uses. It doesn't use Accessibility / AX APIs, global
+hotkeys, screen recording or Apple Events, so it doesn't ask for them. macOS may still ask
+"AgentDock would like to access files in your Documents folder" (or Desktop / Downloads) when
+an agent works there. That prompt comes from the agent's process, can't be checked in advance,
+and isn't part of the check.
+
+Each row shows the status: *Granted*, *Limited* (provisional / quiet delivery), *Not requested
+yet*, *Denied*, or *Unavailable*. A missing permission has a **Go Enable** button. If macOS
+hasn't asked yet, the button asks directly (`requestAuthorization`). Otherwise it opens System
+Settings › Notifications on AgentDock's row
+(`x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=<bundle id>`).
+Statuses refresh when the screen appears, when AgentDock becomes active again (for example,
+after you come back from System Settings), every 2 seconds while the permission screen is
+shown, and with **Check Again**. With only optional permissions missing, the button reads
+**Skip for Now**. A missing required permission would disable **Continue**.
+
+When AgentDock runs unbundled (`swift run`, or Run from Xcode with the package scheme), it has
+no bundle id and must not touch `UNUserNotificationCenter`. Notifications then show as
+**Unavailable** with an explanation, and the check doesn't block: there's nothing the user
+could do about it from inside the app.
 
 ### How agents are launched
 
@@ -195,24 +284,59 @@ Sources/
     ANSIStripper.swift              escape-sequence stripper + line cleanup
     ExitStatus.swift                waitpid status decoding
     SessionStatus.swift             status enum, urgency, StatusSummary (counts, badge)
+    QuickNavigation.swift           ⌘1–⌘9 assignment, key -> digit, list highlight movement
+    Permissions.swift               permission states, required/optional, PermissionGate
+    LaunchFlow.swift                WelcomePolicy / WelcomePreferences, launch step order
+    AppTheme.swift                  theme setting (UserDefaults) and appearance mapping
     AgentKind.swift                 built-in agents + shell quoting / launch scripts
     DurationFormatting.swift        "1 m 12 s" style labels
     TimeSource.swift                injectable clock
   AgentDock/                        the app (SwiftUI + AppKit + SwiftTerm)
     Resources/                      menu bar template PNGs (SwiftPM resource bundle)
-    App/                            @main App, scenes, menu commands, AppDelegate
-    Model/                          AppModel (sessions, timer, badge), SessionController
+    App/                            @main App, scenes, menu commands, AppDelegate,
+                                    KeyboardShortcutMonitor (⌘J, ⌘1–⌘9)
+    Model/                          AppModel (sessions, timer, badge), SessionController,
+                                    OnboardingFlow (welcome -> permissions -> main)
     Terminal/                       LocalProcessTerminalView subclass + SwiftUI host
-    Services/                       AgentLocator (login-shell lookup), NotificationService
+    Services/                       AgentLocator (login-shell lookup), NotificationService,
+                                    PermissionCenter, AppearanceController (theme)
     Views/                          sidebar, tabs, session detail, status bar,
-                                    new-session sheet, menu bar dropdown
+                                    new-session sheet, menu bar dropdown, RootView,
+                                    welcome, permissions, settings, quick-nav panel
     Preview/PreviewData.swift       DEBUG-only illustrative sessions for #Previews
 Tests/AgentDockCoreTests/           XCTest unit tests for the core library
 Resources/AppIcon/                  AgentDock.icns (used by make-app.sh) and the appiconset
 Scripts/make-app.sh                 wraps the build into dist/AgentDock.app
 ```
 
-## Unverified / known gaps
+## v0.2 status (unverified)
+
+The v0.2 changes were written on Linux. Here is what that means:
+
+- **`AgentDockCore` was built and tested on Linux** (Swift 6.1.2). All 118 tests pass: the 86
+  from v0.1 plus 32 new ones for quick-nav shortcuts, the permission gate, the theme setting
+  and the welcome / launch policy. The new core files also compile cleanly in Swift 6
+  language mode.
+- **The macOS app target was not compiled.** Every app file passes `swiftc -parse` (syntax
+  only), but none of them was type-checked. The APIs most likely to need a fix on the first
+  Xcode build:
+  - `NSEvent.addLocalMonitorForEvents(matching:handler:)` with `MainActor.assumeIsolated` in
+    the handler, and whether local monitors really see ⌘-keys before the menu in every case
+    (they should: they run inside `sendEvent`).
+  - The borderless `NSPanel` subclass (`canBecomeKey`), `NSVisualEffectView.maskImage`,
+    `NSHostingView.sizingOptions = []`, and closing on `NSWindow.didResignKeyNotification`.
+  - `UNUserNotificationCenter.getNotificationSettings` / `requestAuthorization` completion
+    handlers, which hop back to the main actor with `Task { @MainActor in … }`.
+  - `NSApp.appearance` for the theme, and whether the menu bar extra's label keeps following
+    the menu bar (not the forced theme).
+  - The `Settings` scene with a grouped `Form` and `.pickerStyle(.radioGroup)`;
+    `.task` / `.onReceive(NotificationCenter.default.publisher(for:))` for auto-refresh.
+  - The `x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=…` deep link
+    (it falls back to the general Notifications pane).
+- **Nothing in v0.2 has been seen on screen**, including the panel size and position, the
+  welcome and permission layouts, and the Settings window size.
+
+## Unverified / known gaps (v0.1 notes)
 
 Read this before trusting v1.
 
