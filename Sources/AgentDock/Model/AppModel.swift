@@ -17,11 +17,17 @@ final class AppModel {
     private(set) var notificationsPausedUntil: Date?
 
     let notifications: NotificationService?
+    /// Notification (and any future) permission status, shared by onboarding and Settings.
+    let permissions: PermissionCenter
+    /// Welcome -> permission check -> main UI.
+    let onboarding: OnboardingFlow
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     @ObservationIgnored private var availabilityTask: Task<Void, Never>?
     let shellPath: String
     /// Opens the main window via SwiftUI's `openWindow`; registered by a scene view.
     @ObservationIgnored var openMainWindow: (() -> Void)?
+    /// The main window, registered by `RootView` (via `WindowReader`) once it is on screen.
+    @ObservationIgnored weak var mainWindow: NSWindow?
     private let isLive: Bool
 
     /// - Parameter live: false for SwiftUI previews (no timer, no notifications, no Dock badge).
@@ -29,6 +35,9 @@ final class AppModel {
         self.shellPath = AgentLocator.loginShellPath()
         self.isLive = live
         self.notifications = live ? NotificationService() : nil
+        let permissions = PermissionCenter(live: live)
+        self.permissions = permissions
+        self.onboarding = OnboardingFlow(live: live, permissions: permissions)
         notifications?.onAction = { [weak self] id, action in
             self?.handleNotificationAction(id, action)
         }
@@ -63,6 +72,17 @@ final class AppModel {
             let members = groups[key] ?? []
             return ProjectGroup(id: key, project: members.first?.project ?? key, sessions: members)
         }
+    }
+
+    /// True once onboarding is over and the sessions UI is showing. Session commands and
+    /// keyboard shortcuts do nothing before that.
+    var isMainUIActive: Bool {
+        onboarding.isInMainUI
+    }
+
+    /// Sessions in quick-navigation order (= tab order), with their ⌘1–⌘9 shortcuts.
+    var quickNavEntries: [QuickNavEntry<SessionController>] {
+        QuickNavShortcuts.entries(for: sessions)
     }
 
     var waitingSessions: [SessionController] {
@@ -128,16 +148,25 @@ final class AppModel {
         bringMainWindowForward()
     }
 
-    /// ⌘1–⌘9.
-    func selectSession(atIndex index: Int) {
-        guard sessions.indices.contains(index) else { return }
-        selectedSessionID = sessions[index].id
+    /// ⌘1–⌘9: the Nth row of the quick-navigation list (the Nth tab). Focuses it in the main
+    /// window. Returns false when there is no session at that position.
+    @discardableResult
+    func selectSession(atShortcutDigit digit: Int) -> Bool {
+        guard isMainUIActive,
+              let index = QuickNavShortcuts.index(forDigit: digit, itemCount: sessions.count)
+        else { return false }
+        jump(to: sessions[index].id)
+        return true
     }
 
-    /// ⌘J: cycles through sessions that are waiting for the user.
+    /// ⌥⌘J and the toolbar "waiting" pill: cycles through sessions that are waiting for the user.
+    /// Beeps when there is nowhere to go, instead of silently doing nothing.
     func jumpToNextWaiting() {
         let waiting = waitingSessions
-        guard !waiting.isEmpty else { return }
+        guard isMainUIActive, !waiting.isEmpty else {
+            NSSound.beep()
+            return
+        }
         if let current = selectedSessionID, let position = waiting.firstIndex(where: { $0.id == current }) {
             jump(to: waiting[(position + 1) % waiting.count].id)
         } else {
@@ -279,6 +308,15 @@ final class AppModel {
         } else {
             openMainWindow?()
         }
+    }
+
+    /// True for the window that hosts the main UI (not its sheets, Settings or panels).
+    func isMainWindow(_ window: NSWindow?) -> Bool {
+        guard let window, !(window is NSPanel) else { return false }
+        if let mainWindow {
+            return window === mainWindow
+        }
+        return window.identifier?.rawValue.hasPrefix(MainWindowID.value) ?? false
     }
 
     /// SwiftUI gives `Window(id: "main")` an identifier that starts with the scene id.

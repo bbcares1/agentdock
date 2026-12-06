@@ -3,10 +3,14 @@ import AppKit
 /// AppKit hooks SwiftUI does not cover.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var keyboardMonitor: KeyboardShortcutMonitor?
+
     func applicationWillFinishLaunching(_ notification: Notification) {
         // A SwiftPM executable is not an .app bundle; without this it would get no Dock
         // icon and no menu bar when launched with `swift run`.
         NSApp.setActivationPolicy(.regular)
+        // Before any window exists, so nothing flashes in the wrong theme.
+        AppearanceController.applyStoredTheme()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -14,6 +18,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Touch the shared model early so the status timer and notification delegate are
         // installed before any notification response is delivered at launch.
         _ = AppModel.shared
+        // ⌘J and ⌘1–⌘9, ahead of the menus and of whatever view has keyboard focus.
+        let monitor = KeyboardShortcutMonitor(model: .shared, quickNav: .shared)
+        monitor.install()
+        keyboardMonitor = monitor
     }
 
     /// Keep running when the main window is closed: the menu bar extra keeps watching.

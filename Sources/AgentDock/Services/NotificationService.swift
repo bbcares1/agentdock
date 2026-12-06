@@ -31,9 +31,16 @@ final class NotificationService: NSObject {
     let isSupported: Bool
     private var authorizationRequested = false
 
+    /// True when the process is a real `.app` bundle with a bundle identifier. Also used by
+    /// `PermissionCenter`, which must not touch `UNUserNotificationCenter` otherwise.
+    static var isSupportedEnvironment: Bool {
+        let bundle = Bundle.main
+        return bundle.bundleIdentifier != nil && bundle.bundleURL.pathExtension == "app"
+    }
+
     override init() {
         let bundle = Bundle.main
-        self.isSupported = bundle.bundleIdentifier != nil && bundle.bundleURL.pathExtension == "app"
+        self.isSupported = Self.isSupportedEnvironment
         super.init()
         Self.log.info("notifications supported: \(self.isSupported, privacy: .public) (bundle \(bundle.bundleIdentifier ?? "nil", privacy: .public) at \(bundle.bundleURL.path, privacy: .public))")
         guard isSupported else { return }

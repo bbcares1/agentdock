@@ -109,7 +109,10 @@ struct MenuBarContentView: View {
             }
             MenuFooterButton(title: "New session…", shortcut: "⌘N") {
                 openMain()
-                model.isShowingNewSession = true
+                // During the welcome / permission screens there's no sessions UI to show it in.
+                if model.isMainUIActive {
+                    model.isShowingNewSession = true
+                }
             }
             if model.areNotificationsPaused {
                 MenuFooterButton(title: "Resume notifications", shortcut: nil) {
@@ -168,8 +171,8 @@ struct MenuSessionRow: View {
                     .help(QuickReply.approve.helpText)
                 Button("Jump to", action: jump)
                     .controlSize(.small)
-            } else if let shortcutIndex, shortcutIndex < 9 {
-                Text("⌘\(shortcutIndex + 1)")
+            } else if let shortcutIndex, let label = QuickNavShortcuts.label(forIndex: shortcutIndex) {
+                Text(label)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

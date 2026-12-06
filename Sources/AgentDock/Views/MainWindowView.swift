@@ -1,7 +1,8 @@
 import SwiftUI
 import AgentDockCore
 
-/// Sidebar | (tab bar, terminal, status bar), with a "N waiting" pill in the toolbar.
+/// Sidebar | (tab bar, terminal, status bar), with a "N waiting" pill and a
+/// "Go to Session" (⌘J) button in the toolbar.
 @MainActor
 struct MainWindowView: View {
     @Bindable var model: AppModel
@@ -38,6 +39,14 @@ struct MainWindowView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
+                    QuickNavController.shared.toggle()
+                } label: {
+                    Label("Go to Session", systemImage: "rectangle.stack")
+                }
+                .help("Go to a session (⌘J). ⌘1–⌘9 jump straight to the first nine.")
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
                     model.isShowingNewSession = true
                 } label: {
                     Label("New Session", systemImage: "plus")
@@ -57,7 +66,7 @@ struct MainWindowView: View {
     }
 }
 
-/// Toolbar pill "● 1 waiting ⌘J". Hidden when nobody is waiting.
+/// Toolbar pill "● 1 waiting ⌥⌘J". Hidden when nobody is waiting. (⌘J opens quick navigation.)
 struct WaitingPill: View {
     let count: Int
     let action: () -> Void
@@ -68,7 +77,7 @@ struct WaitingPill: View {
                 HStack(spacing: 6) {
                     Circle().fill(Color.orange).frame(width: 8, height: 8)
                     Text("\(count) waiting").fontWeight(.semibold)
-                    Text("⌘J").foregroundStyle(.secondary)
+                    Text("⌥⌘J").foregroundStyle(.secondary)
                 }
                 .foregroundStyle(.orange)
                 .padding(.horizontal, 10)
@@ -77,7 +86,7 @@ struct WaitingPill: View {
                 .pulsing(true)
             }
             .buttonStyle(.plain)
-            .help("Jump to the next session waiting for you (⌘J)")
+            .help("Jump to the next session waiting for you (⌥⌘J)")
         }
     }
 }
