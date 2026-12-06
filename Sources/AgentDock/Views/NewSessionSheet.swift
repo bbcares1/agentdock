@@ -114,6 +114,7 @@ struct NewSessionSheet: View {
         .onAppear {
             model.refreshAgentAvailability()
             preselectFirstAvailableAgent()
+            prefillRememberedFolder()
         }
         .onChange(of: model.agentAvailability) { _, _ in
             preselectFirstAvailableAgent()
@@ -145,15 +146,37 @@ struct NewSessionSheet: View {
         panel.canCreateDirectories = true
         panel.prompt = "Choose"
         panel.message = "Choose the project folder the agent will work in."
-        if let folder {
-            panel.directoryURL = folder
+        // Always the remembered folder (or its parent if it's gone), shared by every sheet.
+        if let start = lastDirectory.panelStartDirectory(directoryExists: Self.directoryExists) {
+            panel.directoryURL = start
         }
         guard panel.runModal() == .OK, let url = panel.url else { return }
+        lastDirectory.save(url)
+        useFolder(url)
+    }
+
+    /// Shows the last chosen folder when the sheet opens, but only if it still exists.
+    private func prefillRememberedFolder() {
+        guard folder == nil,
+              let remembered = lastDirectory.existingFolder(directoryExists: Self.directoryExists) else { return }
+        useFolder(remembered)
+    }
+
+    private func useFolder(_ url: URL) {
         folder = url
         if !nameWasEdited || name.isEmpty {
             name = url.lastPathComponent
             nameWasEdited = false
         }
+    }
+
+    private var lastDirectory: LastSessionDirectory {
+        LastSessionDirectory(defaults: .standard)
+    }
+
+    nonisolated private static func directoryExists(_ path: String) -> Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
     }
 
     private func start() {

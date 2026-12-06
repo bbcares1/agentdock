@@ -108,7 +108,9 @@ use, macOS asks for permission to show notifications.
    sample sessions.
 2. **New session** (⌘N, the `+` in the tab bar, or the sidebar button): pick an agent, choose a
    folder, and name the session. Agents your login shell can't find show *Not found on your
-   PATH*. The name defaults to the folder name.
+   PATH*. The name defaults to the folder name. The folder you last chose is remembered
+   (as a plain path in `UserDefaults`; no bookmark, since the app isn't sandboxed): the sheet
+   starts with it, and the folder panel opens there, or in its parent if it was deleted.
 3. The session opens as a tab running the CLI in that folder. Tabs keep their terminal
    and process when you switch between them.
 4. When a session is waiting, use the chips under the terminal, type a reply in the reply
@@ -288,6 +290,7 @@ Sources/
     Permissions.swift               permission states, required/optional, PermissionGate
     LaunchFlow.swift                WelcomePolicy / WelcomePreferences, launch step order
     AppTheme.swift                  theme setting (UserDefaults) and appearance mapping
+    LastSessionDirectory.swift      last chosen session folder + folder-panel fallback
     AgentKind.swift                 built-in agents + shell quoting / launch scripts
     DurationFormatting.swift        "1 m 12 s" style labels
     TimeSource.swift                injectable clock
