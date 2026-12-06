@@ -28,7 +28,12 @@ let package = Package(
                 "AgentDockCore",
                 .product(name: "SwiftTerm", package: "SwiftTerm")
             ],
-            path: "Sources/AgentDock"
+            path: "Sources/AgentDock",
+            // Menu bar template PNGs. SwiftPM emits AgentDock_AgentDock.bundle;
+            // Scripts/make-app.sh already copies every *.bundle into the app.
+            resources: [
+                .process("Resources")
+            ]
         ),
         .testTarget(
             name: "AgentDockCoreTests",

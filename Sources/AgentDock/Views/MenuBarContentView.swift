@@ -2,7 +2,8 @@ import SwiftUI
 import AppKit
 import AgentDockCore
 
-/// The menu bar extra's label: a dot in the most urgent color, plus the waiting count.
+/// The menu bar extra's label: the template app mark, a dot in the most urgent color,
+/// and the waiting count.
 @MainActor
 struct MenuBarLabel: View {
     let model: AppModel
@@ -12,6 +13,10 @@ struct MenuBarLabel: View {
         let summary = model.summary
         let waiting = summary.count(.waiting)
         HStack(spacing: 3) {
+            Image(nsImage: MenuBarIcon.mark)
+                .renderingMode(.template)
+                .frame(width: 18, height: 18)
+                .accessibilityLabel("AgentDock")
             Image(nsImage: MenuBarIcon.dot(color: summary.mostUrgent?.nsColor))
             if waiting > 0 {
                 Text("\(waiting)")

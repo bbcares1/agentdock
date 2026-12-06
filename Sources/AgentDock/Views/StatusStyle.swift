@@ -101,8 +101,37 @@ struct CountChip: View {
     }
 }
 
-/// A colored dot rendered as a non-template NSImage, so it keeps its color in the menu bar.
+/// Menu bar artwork. AppKit image work stays on the main actor.
+@MainActor
 enum MenuBarIcon {
+    /// 18×18 pt template mark (black + alpha). `isTemplate` lets the menu bar tint it
+    /// for light and dark appearances. The @2x bitmap is 36×36 pixels at the same point size.
+    static let mark: NSImage = {
+        let points = NSSize(width: 18, height: 18)
+        let image = NSImage(size: points)
+        append(image, resource: "MenuBarIcon18", pointSize: points)
+        append(image, resource: "MenuBarIcon36", pointSize: points)
+        guard !image.representations.isEmpty else { return fallbackMark() }
+        image.isTemplate = true
+        return image
+    }()
+
+    /// Used only when the template PNGs are missing from the resource bundle.
+    private static func fallbackMark() -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size, flipped: false) { rect in
+            let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 1.5, dy: 1.5))
+            NSColor.black.setStroke()
+            circle.lineWidth = 1.5
+            circle.stroke()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    /// A colored dot rendered as a non-template image, so it keeps its color in the menu bar.
+    /// `nil` draws a template outline (no sessions).
     static func dot(color: NSColor?, diameter: CGFloat = 10) -> NSImage {
         let size = NSSize(width: diameter + 2, height: diameter + 2)
         let image = NSImage(size: size, flipped: false) { rect in
@@ -119,6 +148,16 @@ enum MenuBarIcon {
         }
         image.isTemplate = color == nil
         return image
+    }
+
+    private static func append(_ image: NSImage, resource: String, pointSize: NSSize) {
+        guard let url = Bundle.module.url(forResource: resource, withExtension: "png"),
+              let data = try? Data(contentsOf: url),
+              let rep = NSBitmapImageRep(data: data)
+        else { return }
+        // Point size, not pixel size: a 36×36 bitmap at 18×18 pt is the 2x image.
+        rep.size = pointSize
+        image.addRepresentation(rep)
     }
 }
 

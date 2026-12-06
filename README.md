@@ -24,8 +24,10 @@ and the body says which agent and what happened, e.g. *test — Claude Code is w
 reply*, *Claude Code is done*, *Claude Code stopped with an error (exit code 1)*. A session that
 leaves "waiting" and comes back within 3 s (the CLI repainting after a focus change) is not
 notified twice. Notifications need the `.app` bundle from `Scripts/make-app.sh`; a bare
-`swift run` / Xcode executable has no bundle id and shows none. A menu bar extra lists every
-session under **Needs you / Running / Finished** and jumps to a session when you click it.
+`swift run` / Xcode executable has no bundle id and shows none. A menu bar extra shows the
+AgentDock template icon (it follows the light or dark menu bar), a dot in the most urgent
+status color, and the number of sessions waiting for you. Its dropdown lists every session
+under **Needs you / Running / Finished** and jumps to a session when you click it.
 
 AgentDock never approves anything on its own. You answer in the CLI itself; the **Approve ⏎**
 and **Deny ⎋** buttons (in the menu bar and the notification) only send a Return or Escape
@@ -79,10 +81,21 @@ BUNDLE_ID=com.yourname.agentdock Scripts/make-app.sh
 open dist/AgentDock.app
 ```
 
-The script runs `swift build -c release`, copies the binary and any SwiftPM resource bundles
-into `AgentDock.app/Contents`, writes an `Info.plist` (bundle id, `LSMinimumSystemVersion`
-14.0) and ad-hoc signs it with `codesign --sign -`. On first use, macOS asks for permission to
-show notifications.
+The script runs `swift build -c release`, copies the binary, `Resources/AppIcon/AgentDock.icns`,
+and any SwiftPM resource bundles into `AgentDock.app/Contents`, writes an `Info.plist`
+(bundle id, `CFBundleIconFile` = `AgentDock`, `LSMinimumSystemVersion` 14.0) and ad-hoc signs
+it with `codesign --sign -`. Finder and the Dock use that `.icns`. There is no compiled asset
+catalog: SwiftPM does not build `.appiconset`s, and a `CFBundleIconName` with no `Assets.car`
+can hide `CFBundleIconFile` on recent macOS, so the script sets only `CFBundleIconFile`.
+The source sizes live in `Resources/AppIcon/AppIcon.appiconset` if the `.icns` is regenerated.
+
+The menu bar mark is not part of the `.icns`. It is an 18×18 pt template image
+(`Sources/AgentDock/Resources/MenuBarIcon18.png` and `MenuBarIcon36.png`) packed into the
+`AgentDock_AgentDock` resource bundle. The script already copies every `*.bundle` next to the
+binary into `Contents/Resources`, and the app loads it with `Bundle.module`, sets
+`isTemplate`, and draws it with SwiftUI's template rendering mode so it inverts on a dark
+menu bar. The colored status dot and the waiting count are still drawn beside it. On first
+use, macOS asks for permission to show notifications.
 
 ## Using it
 
@@ -186,6 +199,7 @@ Sources/
     DurationFormatting.swift        "1 m 12 s" style labels
     TimeSource.swift                injectable clock
   AgentDock/                        the app (SwiftUI + AppKit + SwiftTerm)
+    Resources/                      menu bar template PNGs (SwiftPM resource bundle)
     App/                            @main App, scenes, menu commands, AppDelegate
     Model/                          AppModel (sessions, timer, badge), SessionController
     Terminal/                       LocalProcessTerminalView subclass + SwiftUI host
@@ -194,6 +208,7 @@ Sources/
                                     new-session sheet, menu bar dropdown
     Preview/PreviewData.swift       DEBUG-only illustrative sessions for #Previews
 Tests/AgentDockCoreTests/           XCTest unit tests for the core library
+Resources/AppIcon/                  AgentDock.icns (used by make-app.sh) and the appiconset
 Scripts/make-app.sh                 wraps the build into dist/AgentDock.app
 ```
 
@@ -214,7 +229,7 @@ Read this before trusting v1.
   swift-tools-version 6.0 or newer (Xcode 16+), and 1.99 needs 6.2. The cap keeps Xcode 15
   working. On a newer Xcode you can raise it, but check the API list above first.
 - **Nothing has been seen on screen.** That includes the layout, the pulse animation, the
-  menu bar label (a colored non-template dot plus a count), whether `MenuBarExtra` closes
+  menu bar label (template icon, status dot, and the waiting count), whether `MenuBarExtra` closes
   after *Jump to*, and keyboard focus moving into the terminal when you switch tabs.
 - **The heuristics weren't tuned against real agents.** The patterns are guesses based on what
   these CLIs usually print. Known weak spots:
