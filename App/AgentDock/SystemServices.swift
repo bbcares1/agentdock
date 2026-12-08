@@ -116,6 +116,21 @@ enum WorktreeCreator {
     }
 }
 
+enum AppLaunch {
+    private static var didFinish = false
+
+    @MainActor
+    static func finishIfNeeded(store: SessionStore) {
+        guard !didFinish else { return }
+        didFinish = true
+        let center = UNUserNotificationCenter.current()
+        center.delegate = AppRuntime.shared.notifications
+        WaitingNotifier.registerCategories()
+        WaitingNotifier.requestPermission()
+        store.refreshDockBadge()
+    }
+}
+
 enum WaitingNotifier {
     static let category = "agentdock.waiting"
     static let approve = "approve"

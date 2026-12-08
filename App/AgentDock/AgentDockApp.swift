@@ -1,6 +1,5 @@
 import AgentDockCore
 import SwiftUI
-import UserNotifications
 
 @main
 struct AgentDockApp: App {
@@ -9,11 +8,7 @@ struct AgentDockApp: App {
     init() {
         let store = SessionStore()
         _store = State(initialValue: store)
-        let runtime = AppRuntime.shared
-        runtime.store = store
-        let center = UNUserNotificationCenter.current()
-        center.delegate = runtime.notifications
-        WaitingNotifier.registerCategories()
+        AppRuntime.shared.store = store
     }
 
     var body: some Scene {
