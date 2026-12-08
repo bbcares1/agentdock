@@ -6,7 +6,35 @@ import AgentDockCore
 @MainActor
 struct AgentDockApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var model = AppModel.shared
+    @State private var model: AppModel
+
+    init() {
+        // Notification Center can open a second app copy by bundle ID. Check before creating
+        // the model so a duplicate never registers as the notification handler or shows a window.
+        if let existing = Self.earlierRunningInstance() {
+            NSApplication.shared.yieldActivation(to: existing)
+            existing.unhide()
+            existing.activate(from: .current, options: [])
+            exit(EXIT_SUCCESS)
+        }
+        _model = State(initialValue: AppModel.shared)
+    }
+
+    private static func earlierRunningInstance() -> NSRunningApplication? {
+        guard let bundleID = Bundle.main.bundleIdentifier,
+              Bundle.main.bundleURL.pathExtension == "app"
+        else { return nil }
+
+        let current = NSRunningApplication.current
+        // A direct executable launch has no Launch Services date. Prefer a registered app,
+        // and otherwise use a stable order so simultaneous launches choose the same owner.
+        func launchOrder(_ app: NSRunningApplication) -> (Date, pid_t) {
+            (app.launchDate ?? .distantFuture, app.processIdentifier)
+        }
+        let candidates = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID)
+            .filter { $0 != current && !$0.isTerminated && launchOrder($0) < launchOrder(current) }
+        return candidates.min { launchOrder($0) < launchOrder($1) }
+    }
 
     var body: some Scene {
         Window("AgentDock", id: MainWindowID.value) {

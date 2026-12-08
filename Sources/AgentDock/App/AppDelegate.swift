@@ -30,10 +30,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag {
-            AppModel.shared.bringMainWindowForward()
-        }
-        return true
+        let model = AppModel.shared
+        guard !flag, model.openMainWindow != nil else { return true }
+        model.bringMainWindowForward()
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {

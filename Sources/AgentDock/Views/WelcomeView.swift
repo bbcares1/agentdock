@@ -7,10 +7,20 @@ import AppKit
 struct WelcomeView: View {
     let onContinue: () -> Void
 
+    private static let appIcon: NSImage = {
+        let url = Bundle.main.url(forResource: "AgentDock", withExtension: "icns")
+            ?? Bundle.module.url(forResource: "AgentDock", withExtension: "icns")
+        if let url,
+           let image = NSImage(contentsOf: url) {
+            return image
+        }
+        return NSApp.applicationIconImage
+    }()
+
     var body: some View {
         VStack(spacing: 18) {
             Spacer()
-            Image(nsImage: NSApp.applicationIconImage)
+            Image(nsImage: Self.appIcon)
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 128, height: 128)

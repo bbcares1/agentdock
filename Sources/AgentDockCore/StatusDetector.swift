@@ -2,8 +2,7 @@ import Foundation
 
 /// Tunables for `StatusDetector`.
 public struct StatusDetectorConfiguration {
-    /// Output must be quiet for at least this long before the screen is inspected for a
-    /// question ("waiting") or an empty input prompt ("idle").
+    /// How long output must be quiet before ordinary prompt heuristics apply.
     public var waitingQuietThreshold: TimeInterval
     /// Output quiet for this long *without* any recognised prompt also counts as "idle".
     public var idleQuietThreshold: TimeInterval
@@ -62,14 +61,15 @@ public struct StatusDetectorConfiguration {
 ///
 /// Rules, in order:
 /// 1. Process exited -> `.done` (status 0) or `.error` (anything else). Final.
-/// 2. Output within the last `waitingQuietThreshold` seconds -> `.working`.
+/// 2. A visible answer dialog with input controls -> `.waiting`, even while it redraws.
+/// 3. Output within the last `waitingQuietThreshold` seconds -> `.working`.
 ///    (Repaints right after a resize and echoes of the user's own keystrokes don't count.)
-/// 3. A busy rule matches the bottom lines (e.g. "esc to interrupt") -> `.working`.
-/// 4. An input-box rule matches (e.g. "? for shortcuts") -> ready.
-/// 5. A waiting rule matches (a question, an approval dialog) -> `.waiting`.
-/// 6. An input-prompt rule matches (e.g. "❯ ", "% ") -> ready.
-/// 7. Quiet for at least `idleQuietThreshold` -> ready.
-/// 8. Otherwise -> `.working` (a short pause in output).
+/// 4. A busy rule matches the bottom lines (e.g. "esc to interrupt") -> `.working`.
+/// 5. An input-box rule matches (e.g. "? for shortcuts") -> ready.
+/// 6. A waiting rule matches (a question, an approval dialog) -> `.waiting`.
+/// 7. An input-prompt rule matches (e.g. "❯ ", "% ") -> ready.
+/// 8. Quiet for at least `idleQuietThreshold` -> ready.
+/// 9. Otherwise -> `.working` (a short pause in output).
 ///
 /// "Ready" (back at the prompt) is `.idle` until the agent has finished a task, and `.done`
 /// after that: a task is a stretch of work, from leaving the prompt until returning to it,
@@ -221,6 +221,13 @@ public final class StatusDetector {
             return status
         }
 
+        let screen = screenLines.map {
+            Array(TerminalText.meaningfulLines($0.joined(separator: "\n")).suffix(Self.inspectedLineCount))
+        }
+        if let screen, let request = PromptRule.visibleAnswerRequest(in: screen) {
+            return waitForInput(request)
+        }
+
         let quiet = quietDuration
         guard quiet >= configuration.waitingQuietThreshold else {
             waitingReason = nil
@@ -228,12 +235,7 @@ public final class StatusDetector {
             return status
         }
 
-        let lines: [String]
-        if let screenLines {
-            lines = Array(TerminalText.meaningfulLines(screenLines.joined(separator: "\n")).suffix(Self.inspectedLineCount))
-        } else {
-            lines = recentStreamLines
-        }
+        let lines = screen ?? recentStreamLines
 
         if configuration.busyRules.contains(where: { $0.firstMatch(in: lines) != nil }) {
             waitingReason = nil
@@ -249,9 +251,7 @@ public final class StatusDetector {
 
         for rule in configuration.waitingRules {
             if let line = rule.firstMatch(in: lines) {
-                waitingReason = line.trimmingCharacters(in: .whitespaces)
-                setStatus(.waiting)
-                return status
+                return waitForInput(line)
             }
         }
 
@@ -268,6 +268,12 @@ public final class StatusDetector {
 
     /// Bottom lines inspected by the rules (each rule further limits itself with `lineWindow`).
     static let inspectedLineCount = 16
+
+    private func waitForInput(_ line: String) -> SessionStatus {
+        waitingReason = line.trimmingCharacters(in: .whitespaces)
+        setStatus(.waiting)
+        return status
+    }
 
     /// Updates `lastOutputAt` unless the output is a repaint or echo. Returns whether it counted.
     private func noteOutput() -> Bool {

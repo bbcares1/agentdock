@@ -247,11 +247,12 @@ final class AppModel {
         }
     }
 
-    /// True when AgentDock is the active app and its main window is on screen. Notifications
+    /// True when the active window is AgentDock's main window or an attached sheet. Notifications
     /// are only for when the user is somewhere else.
     private var isMainWindowInFront: Bool {
-        guard NSApp.isActive, let window = Self.existingMainWindow() else { return false }
-        return window.isVisible && !window.isMiniaturized
+        guard NSApp.isActive, let keyWindow = NSApp.keyWindow else { return false }
+        let window = keyWindow.sheetParent ?? keyWindow
+        return isMainWindow(window) && window.isVisible && !window.isMiniaturized
     }
 
     /// Posts a notification for waiting / done / error, unless the user is in AgentDock or
@@ -299,8 +300,9 @@ final class AppModel {
 
     /// Activates the app and shows the main window, reopening it if it was closed.
     func bringMainWindowForward() {
+        NSApp.unhideWithoutActivation()
         NSApp.activate(ignoringOtherApps: true)
-        if let window = Self.existingMainWindow() {
+        if let window = NSApp.windows.first(where: { isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }) {
             if window.isMiniaturized {
                 window.deminiaturize(nil)
             }
@@ -313,18 +315,7 @@ final class AppModel {
     /// True for the window that hosts the main UI (not its sheets, Settings or panels).
     func isMainWindow(_ window: NSWindow?) -> Bool {
         guard let window, !(window is NSPanel) else { return false }
-        if let mainWindow {
-            return window === mainWindow
-        }
-        return window.identifier?.rawValue.hasPrefix(MainWindowID.value) ?? false
-    }
-
-    /// SwiftUI gives `Window(id: "main")` an identifier that starts with the scene id.
-    private static func existingMainWindow() -> NSWindow? {
-        NSApp.windows.first { window in
-            !(window is NSPanel) && window.canBecomeMain
-                && (window.identifier?.rawValue.hasPrefix(MainWindowID.value) ?? false)
-        } ?? NSApp.windows.first { !($0 is NSPanel) && $0.canBecomeMain && $0.isVisible }
+        return window === mainWindow || (window.identifier?.rawValue.hasPrefix(MainWindowID.value) ?? false)
     }
 
     /// Detector settings, tunable with `defaults write <bundle id or AgentDock> <key> <value>`.

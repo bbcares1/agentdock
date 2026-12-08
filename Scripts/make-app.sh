@@ -13,7 +13,8 @@ cd "$(dirname "$0")/.."
 
 CONFIG="${CONFIG:-release}"
 BUNDLE_ID="${BUNDLE_ID:-dev.local.agentdock}"
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.2.1}"
+BUILD_NUMBER="${BUILD_NUMBER:-3}"
 APP="dist/AgentDock.app"
 
 echo "==> swift build -c $CONFIG"
@@ -27,14 +28,14 @@ cp "$BIN_DIR/AgentDock" "$APP/Contents/MacOS/AgentDock"
 
 # Finder and the Dock read the app icon from the bundle itself, not from a nested
 # SwiftPM resource bundle. CFBundleIconFile names this file without the extension.
-ICON_SRC="Resources/AppIcon/AgentDock.icns"
+ICON_SRC="Sources/AgentDock/Resources/AgentDock.icns"
 if [[ ! -f "$ICON_SRC" ]]; then
   echo "error: missing $ICON_SRC" >&2
   exit 1
 fi
 cp "$ICON_SRC" "$APP/Contents/Resources/AgentDock.icns"
 
-# SwiftPM resource bundles (AgentDock_AgentDock.bundle holds the menu bar PNGs,
+# SwiftPM resource bundles (AgentDock_AgentDock.bundle holds the app and menu bar icons,
 # SwiftTerm_SwiftTerm.bundle holds SwiftTerm's own resources).
 shopt -s nullglob
 for bundle in "$BIN_DIR"/*.bundle; do
@@ -56,7 +57,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AgentDock</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>
+  <key>LSMultipleInstancesProhibited</key><true/>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>

@@ -29,7 +29,7 @@ let package = Package(
                 .product(name: "SwiftTerm", package: "SwiftTerm")
             ],
             path: "Sources/AgentDock",
-            // Menu bar template PNGs. SwiftPM emits AgentDock_AgentDock.bundle;
+            // App icon and menu bar template PNGs in AgentDock_AgentDock.bundle;
             // Scripts/make-app.sh already copies every *.bundle into the app.
             resources: [
                 .process("Resources")

@@ -147,24 +147,15 @@ final class SessionController: Identifiable {
     /// reliable than the raw stream for full-screen TUIs.
     func evaluateStatus() {
         guard hasStarted, exitStatus == nil else { return }
-        // Reading the screen is cheap, but skip it while output is streaming: the detector
-        // returns `.working` without looking at lines in that case anyway.
-        let lines: [String]?
-        if detector.quietDuration >= detector.configuration.waitingQuietThreshold {
-            lines = _terminalView?.visibleLines()
-        } else {
-            lines = nil
-        }
-        detector.evaluate(screenLines: lines)
+        detector.evaluate(screenLines: _terminalView?.visibleLines())
         syncFromDetector()
     }
 
     private func handleOutput(_ bytes: ArraySlice<UInt8>) {
         let countedAsActivity = detector.ingest(bytes)
-        // Flip to "working" immediately when output resumes (e.g. after the user answered),
-        // instead of waiting for the next timer tick. A repaint after a resize or the echo of
-        // the user's own typing is not activity and must not flip it.
-        if countedAsActivity, status != .working {
+        // Start timing work immediately when output resumes from an idle or finished prompt.
+        // While waiting, use the next screen snapshot to check whether the dialog closed.
+        if countedAsActivity, status == .idle || status == .done {
             detector.evaluate()
             syncFromDetector()
         }

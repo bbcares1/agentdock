@@ -7,7 +7,7 @@ import Foundation
 public enum SessionStatus: String, CaseIterable, Hashable, Codable {
     /// Output is streaming (or was very recently): the agent is busy.
     case working
-    /// Output went quiet and the screen looks like a prompt / question: the agent needs you.
+    /// The agent has paused at a question or input dialog and needs a reply.
     case waiting
     /// At its prompt (or quiet for a long time) and has not finished a task yet, e.g. just started.
     case idle

@@ -48,6 +48,27 @@ extension PromptRule {
         return rule
     }
 
+    private static let waitingForReply = builtIn(
+        "waiting-for-reply",
+        #"^[\s│┃|]*(?:[◆◇]\s*)?waiting for (?:(?:your\s+)?answers?|(?:your\s+|user\s+)?input|your\s+(?:reply|responses?))\s*(?::|[.…]*$)"#,
+        lines: 6,
+        caseInsensitive: true
+    )
+
+    private static let answerControls = builtIn(
+        "answer-controls",
+        #"\b(?:enter\s*:\s*submit|tab\s*:\s*next answer|esc\s*:\s*unselect)\b"#,
+        lines: 1,
+        caseInsensitive: true
+    )
+
+    /// A live answer dialog can still redraw an elapsed timer. Require its status line and
+    /// a bottom-row answer control so quoted output above a newer prompt doesn't count.
+    static func visibleAnswerRequest(in lines: [String]) -> String? {
+        guard answerControls.firstMatch(in: lines) != nil else { return nil }
+        return lines.dropLast().last(where: waitingForReply.matches)
+    }
+
     /// Questions and approval dialogs: the agent cannot continue until you answer.
     /// A match (once output is quiet) means `.waiting`.
     public static let defaultWaitingRules: [PromptRule] = [
@@ -59,6 +80,8 @@ extension PromptRule {
         builtIn("allow", #"\ballow (this|once|always|command|for this session)\b"#, lines: 12, caseInsensitive: true),
         builtIn("press-enter", #"\bpress enter\b"#, lines: 6, caseInsensitive: true),
         builtIn("waiting-for-input", #"\bwaiting for (your )?(approval|confirmation)\b"#, lines: 6, caseInsensitive: true),
+        waitingForReply,
+        builtIn("answer-prompt", #"\b(?:type|enter) your (?:answer|reply|response)\b"#, lines: 6, caseInsensitive: true),
         // A selection menu with the cursor on a numbered option: "❯ 1. Yes", "│ › 2) No".
         builtIn("selected-option", #"^[\s│┃|]*(❯|›|»|>)\s*\d+[.)]\s"#, lines: 12),
         // Key hints under a selection menu: "Enter to select · ↑/↓ to navigate · Esc to cancel".

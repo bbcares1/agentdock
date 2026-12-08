@@ -72,10 +72,10 @@ struct PermissionsView: View {
         if !gate.canEnterMainUI {
             return "AgentDock needs the permissions marked Required before it can start."
         }
-        if gate.isFullySatisfied {
-            return "Everything AgentDock uses is set up."
+        if permissions.state(of: .notifications) == .granted {
+            return "Notifications are enabled."
         }
-        return "These are optional. AgentDock works without them, but you'll miss out on what's described below."
+        return "You can continue without enabling notifications."
     }
 
     private func continueTitle(_ gate: PermissionGateDecision<AppPermission>) -> String {
@@ -83,7 +83,7 @@ struct PermissionsView: View {
     }
 }
 
-/// One permission: icon, name, purpose, Required / Optional, status, and "Go Enable".
+/// One permission: icon, name, purpose, Required / Optional, status, and a settings shortcut.
 /// Also used in the Settings window.
 @MainActor
 struct PermissionRow: View {
@@ -112,25 +112,29 @@ struct PermissionRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                } else if state == .limited {
+                    Text("Enable desktop alerts for AgentDock in System Settings to see banners.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 12)
             VStack(alignment: .trailing, spacing: 6) {
                 PermissionStateLabel(state: state)
-                if state.action != .none {
-                    Button("Go Enable") {
-                        permissions.enable(permission)
+                if permissions.notificationsSupported, state != .checking {
+                    Button("Open Notification Settings") {
+                        permissions.openSettings(for: permission)
                     }
-                    .help(enableHelp(state.action))
+                    .disabled(permissions.isRequestingAuthorization)
+                    .help(state == .notDetermined
+                        ? "macOS will ask for permission before opening Notification Settings"
+                        : "Open AgentDock’s notification settings in macOS")
                 }
             }
         }
         .padding(14)
         .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
-    }
-
-    private func enableHelp(_ action: PermissionAction) -> String {
-        action == .request ? "Ask macOS for permission" : "Open System Settings to turn it on"
     }
 
     private var symbol: String {

@@ -25,7 +25,7 @@ public enum PermissionState: String, CaseIterable, Sendable {
         }
     }
 
-    /// What the "Go Enable" button should do for this state.
+    /// What action is needed to get this permission.
     public var action: PermissionAction {
         switch self {
         case .notDetermined: return .request
@@ -61,7 +61,7 @@ public enum PermissionAction: Equatable, Sendable {
 public enum PermissionRequirement: String, Sendable {
     /// Blocks entry to the main UI until granted.
     case required
-    /// Shown with a "Go Enable" button, but the user can continue without it.
+    /// The user can continue without it.
     case optional
 }
 
@@ -128,7 +128,7 @@ public struct PermissionStatus<ID: Hashable>: Hashable {
 public struct PermissionGateDecision<ID: Hashable>: Equatable {
     /// Required permissions that keep the user out of the main UI, in input order.
     public let blocking: [ID]
-    /// Optional permissions that are missing and have a fix ("Go Enable"), in input order.
+    /// Optional permissions that are missing and have a fix, in input order.
     public let recommended: [ID]
 
     public init(blocking: [ID], recommended: [ID]) {

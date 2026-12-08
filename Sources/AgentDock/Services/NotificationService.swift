@@ -29,7 +29,6 @@ final class NotificationService: NSObject {
 
     /// True when running from a proper app bundle, so notifications can be used.
     let isSupported: Bool
-    private var authorizationRequested = false
 
     /// True when the process is a real `.app` bundle with a bundle identifier. Also used by
     /// `PermissionCenter`, which must not touch `UNUserNotificationCenter` otherwise.
@@ -65,15 +64,6 @@ final class NotificationService: NSObject {
         center.setNotificationCategories([category, finished])
     }
 
-    /// Asks for permission once (the first time we have something to show).
-    func requestAuthorizationIfNeeded() {
-        guard isSupported, !authorizationRequested else { return }
-        authorizationRequested = true
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-            Self.log.info("authorization granted: \(granted, privacy: .public) error: \(String(describing: error), privacy: .public)")
-        }
-    }
-
     func postWaiting(sessionID: UUID, title: String, body: String) {
         post(sessionID: sessionID, title: title, body: body, category: Self.categoryIdentifier)
     }
@@ -90,7 +80,6 @@ final class NotificationService: NSObject {
 
     private func post(sessionID: UUID, title: String, body: String, category: String) {
         guard isSupported else { return }
-        requestAuthorizationIfNeeded()
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
@@ -142,8 +131,8 @@ extension NotificationService: UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        // We only post when the user is not looking at that session, so show it even if active.
-        completionHandler([.banner, .sound])
+        // The main window may be closed or behind Settings even when the app is active.
+        completionHandler([.banner, .list, .sound])
     }
 
     nonisolated func userNotificationCenter(
@@ -156,8 +145,8 @@ extension NotificationService: UNUserNotificationCenterDelegate {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
                 self?.handle(sessionIDString: sessionIDString, actionIdentifier: actionIdentifier)
+                completionHandler()
             }
         }
-        completionHandler()
     }
 }

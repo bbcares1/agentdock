@@ -216,6 +216,61 @@ final class StatusDetectorTests: XCTestCase {
         XCTAssertEqual(detector.evaluate(screenLines: ["", "Run this command?", "  1. Yes", "  2. No", "", ""]), .waiting)
     }
 
+    private func answerDialog(elapsed: String) -> [String] {
+        [
+            "◆ Ask Red or blue?",
+            "◆ Waiting for answers: Red or blue?…                           \(elapsed) [stop]",
+            "",
+            "Red or blue?",
+            "",
+            "1 (●) Red",
+            "2 (○) Blue",
+            "z (○) Type your answer here",
+            "↑/↓ navigate · y copy                                     Enter:submit",
+            "Tab:next answer | Esc:unselect | Shift+x:dismiss | Ctrl+e:expand thinking"
+        ]
+    }
+
+    func testAnswerDialogInScreenshotIsWaiting() {
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: answerDialog(elapsed: "6.3s")), .waiting)
+        XCTAssertTrue(detector.waitingReason?.hasPrefix("◆ Waiting for answers: Red or blue?") == true)
+    }
+
+    func testAnswerDialogStaysWaitingWhileTimerRepaints() {
+        for elapsed in ["0.5s", "1.0s", "1.5s", "2.0s", "2.5s"] {
+            let screen = answerDialog(elapsed: elapsed)
+            detector.ingest(text: "\u{1B}[12;1H\(screen[1])")
+            clock.advance(by: 0.5)
+            XCTAssertEqual(detector.evaluate(screenLines: screen), .waiting)
+        }
+
+        detector.ingest(text: "Processing answer…")
+        XCTAssertEqual(detector.evaluate(screenLines: ["Processing answer… [stop]"]), .working)
+        XCTAssertNil(detector.waitingReason)
+    }
+
+    func testAnswerDialogInTranscriptDoesNotOverrideReadyPrompt() {
+        let screen = answerDialog(elapsed: "6.3s") + ["❯", "? for shortcuts"]
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: screen), .idle)
+    }
+
+    func testSubmitHintAloneDoesNotMakeEmptyPromptWaiting() {
+        clock.advance(by: 3)
+        XCTAssertEqual(detector.evaluate(screenLines: ["❯", "Enter:submit"]), .idle)
+    }
+
+    func testPlainWaitingForInputPromptUsesQuietThreshold() {
+        XCTAssertEqual(feedThenWait("Waiting for your input:\n", 1), .working)
+        clock.advance(by: 1)
+        XCTAssertEqual(detector.evaluate(), .waiting)
+    }
+
+    func testWaitingForResponseWithoutUserPromptStaysWorking() {
+        XCTAssertEqual(feedThenWait("Waiting for response:\n", 3), .working)
+    }
+
     // MARK: Exit codes
 
     func testExitZeroIsDone() {

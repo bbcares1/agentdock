@@ -18,10 +18,10 @@ final class PermissionCenter {
 
     /// False when running unbundled (`swift run`): `UNUserNotificationCenter` must not be used.
     let notificationsSupported: Bool
-    private let isLive: Bool
+    @ObservationIgnored private var refreshTask: Task<Void, Never>?
+    private(set) var isRequestingAuthorization = false
 
     init(live: Bool) {
-        self.isLive = live
         self.notificationsSupported = live && NotificationService.isSupportedEnvironment
         var initial: [AppPermission: PermissionState] = [:]
         for permission in AppPermission.allCases {
@@ -52,20 +52,19 @@ final class PermissionCenter {
     func unavailableReason(for permission: AppPermission) -> String {
         switch permission {
         case .notifications:
-            return "AgentDock isn't running as an .app bundle (e.g. `swift run`), so macOS can't deliver its notifications. Build it with Scripts/make-app.sh to use them. Everything else works."
+            return "Open the packaged AgentDock.app to enable macOS notifications. Build it with Scripts/make-app.sh."
         }
     }
 
     // MARK: Refresh
 
     func refresh() {
-        guard isLive, notificationsSupported else { return }
-        // `[weak self]` on both closures: the outer one runs on a background queue and only
-        // hands the weak reference to the MainActor hop, which does the actual state change.
-        NotificationPermissionProbe.currentState { [weak self] state in
-            Task { @MainActor [weak self] in
-                self?.update(.notifications, to: state)
-            }
+        guard notificationsSupported else { return }
+        refreshTask?.cancel()
+        refreshTask = Task { [weak self] in
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            guard !Task.isCancelled else { return }
+            self?.update(.notifications, to: Self.state(for: settings))
         }
     }
 
@@ -77,59 +76,38 @@ final class PermissionCenter {
 
     // MARK: Actions
 
-    /// "Go Enable": asks directly when macOS still allows it, otherwise opens System Settings.
-    func enable(_ permission: AppPermission) {
-        switch state(of: permission).action {
-        case .request:
-            request(permission)
-        case .openSystemSettings:
-            openSystemSettings(for: permission)
-        case .none:
-            break
-        }
-    }
-
-    private func request(_ permission: AppPermission) {
-        switch permission {
-        case .notifications:
-            guard notificationsSupported else { return }
-            NotificationPermissionProbe.requestAuthorization { [weak self] in
-                Task { @MainActor [weak self] in
-                    self?.refresh()
+    func openSettings(for permission: AppPermission) {
+        guard notificationsSupported, !isRequestingAuthorization else { return }
+        guard state(of: permission).action != .request else {
+            // macOS doesn't list a new app in Notifications until it asks for permission.
+            isRequestingAuthorization = true
+            Task { [weak self] in
+                do {
+                    _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                } catch {
+                    NotificationService.log.error("authorization request failed: \(String(describing: error), privacy: .public)")
                 }
+                self?.isRequestingAuthorization = false
+                self?.refresh()
+                self?.openSystemSettings(for: permission)
             }
+            return
         }
+        openSystemSettings(for: permission)
     }
 
-    func openSystemSettings(for permission: AppPermission) {
+    private func openSystemSettings(for permission: AppPermission) {
         for string in permission.systemSettingsURLs(bundleIdentifier: Bundle.main.bundleIdentifier) {
             if let url = URL(string: string), NSWorkspace.shared.open(url) {
                 return
             }
         }
     }
-}
 
-/// `UNUserNotificationCenter` calls, kept out of the main actor: their completion handlers run
-/// on a background queue, so they only hand a plain `PermissionState` back to the caller.
-enum NotificationPermissionProbe {
-    static func currentState(_ completion: @escaping @Sendable (PermissionState) -> Void) {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            completion(state(for: settings.authorizationStatus))
-        }
-    }
-
-    static func requestAuthorization(_ completion: @escaping @Sendable () -> Void) {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
-            NotificationService.log.info("permission screen: authorization granted: \(granted, privacy: .public) error: \(String(describing: error), privacy: .public)")
-            completion()
-        }
-    }
-
-    static func state(for status: UNAuthorizationStatus) -> PermissionState {
-        switch status {
+    private static func state(for settings: UNNotificationSettings) -> PermissionState {
+        switch settings.authorizationStatus {
         case .authorized:
-            return .granted
+            return settings.alertSetting == .enabled ? .granted : .limited
         case .provisional:
             return .limited
         case .denied:
