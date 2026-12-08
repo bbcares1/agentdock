@@ -2,28 +2,22 @@ import AppKit
 import UserNotifications
 import os
 
-/// Posts "session needs you" notifications with Approve / Deny / Open actions, and
-/// "session finished" notifications with an Open action.
+/// Posts waiting and finished notifications that open the session for review.
 ///
 /// `UNUserNotificationCenter` only works inside a real `.app` bundle with a bundle identifier;
 /// a bare `swift run` executable has none (and calling `.current()` there can crash). In that
 /// case the service silently disables itself; the Dock badge and in-app highlights still work.
 @MainActor
 final class NotificationService: NSObject {
-    enum Action: String {
-        case approve = "agentdock.approve"
-        case deny = "agentdock.deny"
-        case open = "agentdock.open"
-    }
-
     static let categoryIdentifier = "agentdock.waiting"
     static let finishedCategoryIdentifier = "agentdock.finished"
+    private static let openActionIdentifier = "agentdock.open"
     /// Immutable `String`, so the nonisolated notification callback can read it.
     /// Without `nonisolated`, the class's `@MainActor` isolation applies and Swift 6 rejects the read.
     nonisolated static let sessionIDKey = "sessionID"
 
-    /// Invoked when the user clicks a notification or one of its buttons.
-    var onAction: ((UUID, Action) -> Void)?
+    /// Invoked when the user opens a notification's session.
+    var onOpenSession: ((UUID) -> Void)?
 
     nonisolated static let log = Logger(subsystem: "dev.local.agentdock", category: "notifications")
 
@@ -46,12 +40,10 @@ final class NotificationService: NSObject {
 
         let center = UNUserNotificationCenter.current()
         center.delegate = self
-        let approve = UNNotificationAction(identifier: Action.approve.rawValue, title: "Approve", options: [])
-        let deny = UNNotificationAction(identifier: Action.deny.rawValue, title: "Deny", options: [])
-        let open = UNNotificationAction(identifier: Action.open.rawValue, title: "Open", options: [.foreground])
+        let open = UNNotificationAction(identifier: Self.openActionIdentifier, title: "Open", options: [.foreground])
         let category = UNNotificationCategory(
             identifier: Self.categoryIdentifier,
-            actions: [approve, deny, open],
+            actions: [open],
             intentIdentifiers: [],
             options: []
         )
@@ -113,15 +105,12 @@ final class NotificationService: NSObject {
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
-    fileprivate func handle(sessionIDString: String?, actionIdentifier: String) {
-        guard let sessionIDString, let id = UUID(uuidString: sessionIDString) else { return }
-        let action: Action
-        switch actionIdentifier {
-        case Action.approve.rawValue: action = .approve
-        case Action.deny.rawValue: action = .deny
-        default: action = .open // default tap on the banner, or "Open"
-        }
-        onAction?(id, action)
+    func handle(sessionIDString: String?, actionIdentifier: String) {
+        // Notifications delivered by an earlier version can still carry retired actions.
+        guard actionIdentifier == Self.openActionIdentifier || actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let sessionIDString, let id = UUID(uuidString: sessionIDString)
+        else { return }
+        onOpenSession?(id)
     }
 }
 

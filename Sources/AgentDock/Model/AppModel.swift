@@ -38,8 +38,8 @@ final class AppModel {
         let permissions = PermissionCenter(live: live)
         self.permissions = permissions
         self.onboarding = OnboardingFlow(live: live, permissions: permissions)
-        notifications?.onAction = { [weak self] id, action in
-            self?.handleNotificationAction(id, action)
+        notifications?.onOpenSession = { [weak self] id in
+            self?.jump(to: id)
         }
         if live {
             startTicking()
@@ -278,19 +278,6 @@ final class AppModel {
         }
     }
 
-    private func handleNotificationAction(_ id: UUID, _ action: NotificationService.Action) {
-        guard let session = sessions.first(where: { $0.id == id }) else { return }
-        switch action {
-        case .approve:
-            // Explicit user click on the notification's Approve button.
-            session.send(QuickReply.approve.keys)
-        case .deny:
-            session.send(QuickReply.deny.keys)
-        case .open:
-            jump(to: id)
-        }
-    }
-
     private func updateDockBadge() {
         guard isLive else { return }
         NSApp.dockTile.badgeLabel = summary.dockBadgeLabel
@@ -354,41 +341,4 @@ enum SettingsKey {
 
 enum MainWindowID {
     static let value = "main"
-}
-
-/// Quick replies offered while a session waits. They only send keystrokes, and only when clicked.
-enum QuickReply: CaseIterable, Identifiable {
-    case approve
-    case deny
-
-    var id: Self { self }
-
-    var title: String {
-        switch self {
-        case .approve: return "Approve"
-        case .deny: return "Deny"
-        }
-    }
-
-    var keyHint: String {
-        switch self {
-        case .approve: return "⏎"
-        case .deny: return "⎋"
-        }
-    }
-
-    var helpText: String {
-        switch self {
-        case .approve: return "Send Return to the agent (accepts the highlighted option)"
-        case .deny: return "Send Escape to the agent (cancels / denies)"
-        }
-    }
-
-    /// Keystrokes sent to the terminal: Return accepts the highlighted option, Escape cancels.
-    var keys: String {
-        switch self {
-        case .approve: return "\r"
-        case .deny: return "\u{1B}"
-        }
-    }
 }

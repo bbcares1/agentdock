@@ -163,13 +163,9 @@ struct MenuSessionRow: View {
             }
             Spacer(minLength: 6)
             if session.status == .waiting {
-                // Approve here is an explicit user click; it only sends Return.
-                Button("Approve") { session.send(QuickReply.approve.keys) }
+                Button("Jump to", action: jump)
                     .buttonStyle(.borderedProminent)
                     .tint(Color.orange)
-                    .controlSize(.small)
-                    .help(QuickReply.approve.helpText)
-                Button("Jump to", action: jump)
                     .controlSize(.small)
             } else if let shortcutIndex, let label = QuickNavShortcuts.label(forIndex: shortcutIndex) {
                 Text(label)

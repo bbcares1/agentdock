@@ -128,13 +128,6 @@ final class SessionController: Identifiable {
         )
     }
 
-    /// Sends raw text to the agent as if typed. Used by the quick-reply chips; only ever
-    /// called in response to a user click.
-    func send(_ text: String) {
-        guard hasStarted, !hasExited else { return }
-        terminalView.send(txt: text)
-    }
-
     /// Terminates the process (SIGTERM via SwiftTerm). Safe to call more than once.
     func terminate() {
         guard hasStarted, exitStatus == nil else { return }

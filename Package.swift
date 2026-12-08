@@ -39,6 +39,10 @@ let package = Package(
             name: "AgentDockCoreTests",
             dependencies: ["AgentDockCore"],
             path: "Tests/AgentDockCoreTests"
+        ),
+        .testTarget(
+            name: "AgentDockTests",
+            dependencies: ["AgentDock"]
         )
     ]
 )
