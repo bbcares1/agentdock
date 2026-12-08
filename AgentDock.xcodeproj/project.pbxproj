@@ -1,0 +1,458 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		AD0000000000000000000065 /* AgentDockApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000064 /* AgentDockApp.swift */; };
+		AD0000000000000000000067 /* AppRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000066 /* AppRuntime.swift */; };
+		AD0000000000000000000069 /* IllustrativeTerminal.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000068 /* IllustrativeTerminal.swift */; };
+		AD000000000000000000006B /* MainWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD000000000000000000006A /* MainWindowView.swift */; };
+		AD000000000000000000006D /* MenuBarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD000000000000000000006C /* MenuBarPanel.swift */; };
+		AD000000000000000000006F /* NewSessionSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD000000000000000000006E /* NewSessionSheet.swift */; };
+		AD0000000000000000000071 /* PreviewSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000070 /* PreviewSamples.swift */; };
+		AD0000000000000000000073 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000072 /* SessionStore.swift */; };
+		AD0000000000000000000075 /* SessionTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000074 /* SessionTabBar.swift */; };
+		AD0000000000000000000077 /* SidebarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000076 /* SidebarView.swift */; };
+		AD0000000000000000000079 /* SystemServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000078 /* SystemServices.swift */; };
+		AD000000000000000000007B /* TerminalHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD000000000000000000007A /* TerminalHost.swift */; };
+		AD000000000000000000007D /* TerminalPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD000000000000000000007C /* TerminalPane.swift */; };
+		AD000000000000000000007F /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD000000000000000000007E /* Theme.swift */; };
+		AD0000000000000000000081 /* WaitingOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000080 /* WaitingOverlay.swift */; };
+		AD0000000000000000000083 /* StatusDetectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000082 /* StatusDetectorTests.swift */; };
+		AD0000000000000000000085 /* SupportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000084 /* SupportTests.swift */; };
+		AD0000000000000000000087 /* TerminalTextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000086 /* TerminalTextTests.swift */; };
+		AD0000000000000000000021 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AD0000000000000000000010 /* Assets.xcassets */; };
+		AD0000000000000000000015 /* AgentDockCore in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000013 /* AgentDockCore */; };
+		AD0000000000000000000016 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000014 /* SwiftTerm */; };
+		AD0000000000000000000017 /* AgentDockCore in Frameworks */ = {isa = PBXBuildFile; productRef = AD0000000000000000000023 /* AgentDockCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		AD0000000000000000000004 /* AgentDock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AgentDock.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD0000000000000000000005 /* AgentDockCoreTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AgentDockCoreTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AD000000000000000000000F /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
+		AD0000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = App/Assets.xcassets; sourceTree = "<group>"; };
+		AD0000000000000000000064 /* AgentDockApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentDockApp.swift; sourceTree = "<group>"; };
+		AD0000000000000000000066 /* AppRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRuntime.swift; sourceTree = "<group>"; };
+		AD0000000000000000000068 /* IllustrativeTerminal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IllustrativeTerminal.swift; sourceTree = "<group>"; };
+		AD000000000000000000006A /* MainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowView.swift; sourceTree = "<group>"; };
+		AD000000000000000000006C /* MenuBarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarPanel.swift; sourceTree = "<group>"; };
+		AD000000000000000000006E /* NewSessionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSessionSheet.swift; sourceTree = "<group>"; };
+		AD0000000000000000000070 /* PreviewSamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewSamples.swift; sourceTree = "<group>"; };
+		AD0000000000000000000072 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
+		AD0000000000000000000074 /* SessionTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionTabBar.swift; sourceTree = "<group>"; };
+		AD0000000000000000000076 /* SidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarView.swift; sourceTree = "<group>"; };
+		AD0000000000000000000078 /* SystemServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemServices.swift; sourceTree = "<group>"; };
+		AD000000000000000000007A /* TerminalHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalHost.swift; sourceTree = "<group>"; };
+		AD000000000000000000007C /* TerminalPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalPane.swift; sourceTree = "<group>"; };
+		AD000000000000000000007E /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		AD0000000000000000000080 /* WaitingOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaitingOverlay.swift; sourceTree = "<group>"; };
+		AD0000000000000000000082 /* StatusDetectorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusDetectorTests.swift; sourceTree = "<group>"; };
+		AD0000000000000000000084 /* SupportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportTests.swift; sourceTree = "<group>"; };
+		AD0000000000000000000086 /* TerminalTextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalTextTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AD0000000000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD0000000000000000000015 /* AgentDockCore in Frameworks */,
+				AD0000000000000000000016 /* SwiftTerm in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD000000000000000000000A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD0000000000000000000017 /* AgentDockCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AD000000000000000000000B = {
+			isa = PBXGroup;
+			children = (
+				AD000000000000000000000F /* Package.swift */,
+				AD000000000000000000000C /* AgentDock */,
+				AD0000000000000000000010 /* Assets.xcassets */,
+				AD000000000000000000000D /* AgentDockCoreTests */,
+				AD000000000000000000000E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AD000000000000000000000C /* AgentDock */ = {
+			isa = PBXGroup;
+			children = (
+				AD0000000000000000000064 /* AgentDockApp.swift */,
+				AD0000000000000000000066 /* AppRuntime.swift */,
+				AD0000000000000000000068 /* IllustrativeTerminal.swift */,
+				AD000000000000000000006A /* MainWindowView.swift */,
+				AD000000000000000000006C /* MenuBarPanel.swift */,
+				AD000000000000000000006E /* NewSessionSheet.swift */,
+				AD0000000000000000000070 /* PreviewSamples.swift */,
+				AD0000000000000000000072 /* SessionStore.swift */,
+				AD0000000000000000000074 /* SessionTabBar.swift */,
+				AD0000000000000000000076 /* SidebarView.swift */,
+				AD0000000000000000000078 /* SystemServices.swift */,
+				AD000000000000000000007A /* TerminalHost.swift */,
+				AD000000000000000000007C /* TerminalPane.swift */,
+				AD000000000000000000007E /* Theme.swift */,
+				AD0000000000000000000080 /* WaitingOverlay.swift */,
+			);
+			path = App/AgentDock;
+			sourceTree = "<group>";
+		};
+		AD000000000000000000000D /* AgentDockCoreTests */ = {
+			isa = PBXGroup;
+			children = (
+				AD0000000000000000000082 /* StatusDetectorTests.swift */,
+				AD0000000000000000000084 /* SupportTests.swift */,
+				AD0000000000000000000086 /* TerminalTextTests.swift */,
+			);
+			path = Tests/AgentDockCoreTests;
+			sourceTree = "<group>";
+		};
+		AD000000000000000000000E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AD0000000000000000000004 /* AgentDock.app */,
+				AD0000000000000000000005 /* AgentDockCoreTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AD0000000000000000000002 /* AgentDock */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD000000000000000000001D /* Build configuration list for PBXNativeTarget "AgentDock" */;
+			buildPhases = (
+				AD0000000000000000000006 /* Sources */,
+				AD0000000000000000000007 /* Frameworks */,
+				AD0000000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AgentDock;
+			packageProductDependencies = (
+				AD0000000000000000000013 /* AgentDockCore */,
+				AD0000000000000000000014 /* SwiftTerm */,
+			);
+			productName = AgentDock;
+			productReference = AD0000000000000000000004 /* AgentDock.app */;
+			productType = "com.apple.product-type.application";
+		};
+		AD0000000000000000000003 /* AgentDockCoreTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD0000000000000000000020 /* Build configuration list for PBXNativeTarget "AgentDockCoreTests" */;
+			buildPhases = (
+				AD0000000000000000000009 /* Sources */,
+				AD000000000000000000000A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AgentDockCoreTests;
+			packageProductDependencies = (
+				AD0000000000000000000023 /* AgentDockCore */,
+			);
+			productName = AgentDockCoreTests;
+			productReference = AD0000000000000000000005 /* AgentDockCoreTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AD0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					AD0000000000000000000002 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					AD0000000000000000000003 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = AD000000000000000000001A /* Build configuration list for PBXProject "AgentDock" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = AD000000000000000000000B;
+			packageReferences = (
+				AD0000000000000000000011 /* XCLocalSwiftPackageReference "." */,
+				AD0000000000000000000012 /* XCRemoteSwiftPackageReference "SwiftTerm" */,
+			);
+			productRefGroup = AD000000000000000000000E /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AD0000000000000000000002 /* AgentDock */,
+				AD0000000000000000000003 /* AgentDockCoreTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AD0000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD0000000000000000000021 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AD0000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD0000000000000000000065 /* AgentDockApp.swift in Sources */,
+				AD0000000000000000000067 /* AppRuntime.swift in Sources */,
+				AD0000000000000000000069 /* IllustrativeTerminal.swift in Sources */,
+				AD000000000000000000006B /* MainWindowView.swift in Sources */,
+				AD000000000000000000006D /* MenuBarPanel.swift in Sources */,
+				AD000000000000000000006F /* NewSessionSheet.swift in Sources */,
+				AD0000000000000000000071 /* PreviewSamples.swift in Sources */,
+				AD0000000000000000000073 /* SessionStore.swift in Sources */,
+				AD0000000000000000000075 /* SessionTabBar.swift in Sources */,
+				AD0000000000000000000077 /* SidebarView.swift in Sources */,
+				AD0000000000000000000079 /* SystemServices.swift in Sources */,
+				AD000000000000000000007B /* TerminalHost.swift in Sources */,
+				AD000000000000000000007D /* TerminalPane.swift in Sources */,
+				AD000000000000000000007F /* Theme.swift in Sources */,
+				AD0000000000000000000081 /* WaitingOverlay.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AD0000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AD0000000000000000000083 /* StatusDetectorTests.swift in Sources */,
+				AD0000000000000000000085 /* SupportTests.swift in Sources */,
+				AD0000000000000000000087 /* TerminalTextTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AD0000000000000000000018 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AD0000000000000000000019 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		AD000000000000000000001B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = AgentDock;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.agentdock.AgentDock;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		AD000000000000000000001C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = AgentDock;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.agentdock.AgentDock;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AD000000000000000000001E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.agentdock.AgentDockCoreTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "";
+			};
+			name = Debug;
+		};
+		AD000000000000000000001F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "";
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.agentdock.AgentDockCoreTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AD000000000000000000001A /* Build configuration list for PBXProject "AgentDock" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD0000000000000000000018 /* Debug */,
+				AD0000000000000000000019 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AD000000000000000000001D /* Build configuration list for PBXNativeTarget "AgentDock" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD000000000000000000001B /* Debug */,
+				AD000000000000000000001C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AD0000000000000000000020 /* Build configuration list for PBXNativeTarget "AgentDockCoreTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AD000000000000000000001E /* Debug */,
+				AD000000000000000000001F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		AD0000000000000000000011 /* XCLocalSwiftPackageReference "." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ".";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		AD0000000000000000000012 /* XCRemoteSwiftPackageReference "SwiftTerm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/migueldeicaza/SwiftTerm";
+			requirement = {
+				kind = exactVersion;
+				version = 1.21.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		AD0000000000000000000013 /* AgentDockCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0000000000000000000011 /* XCLocalSwiftPackageReference "." */;
+			productName = AgentDockCore;
+		};
+		AD0000000000000000000014 /* SwiftTerm */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0000000000000000000012 /* XCRemoteSwiftPackageReference "SwiftTerm" */;
+			productName = SwiftTerm;
+		};
+		AD0000000000000000000023 /* AgentDockCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AD0000000000000000000011 /* XCLocalSwiftPackageReference "." */;
+			productName = AgentDockCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = AD0000000000000000000001 /* Project object */;
+}
