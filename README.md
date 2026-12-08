@@ -15,7 +15,7 @@ SwiftTerm is fetched by Xcode. It is pinned to **1.21.0**. Later 1.99 previews c
 ## Build and run
 
 1. Open `AgentDock.xcodeproj`.
-2. Wait for Xcode to resolve the local `AgentDockCore` package and SwiftTerm 1.21.0.
+2. Wait for Xcode to resolve the local package in `Packages/AgentDockCore` and SwiftTerm 1.21.0. If the issue navigator says “Missing package product AgentDockCore”, choose File > Packages > Reset Package Caches, then Resolve Package Versions.
 3. Select the **AgentDock** scheme and My Mac.
 4. Run.
 

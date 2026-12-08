@@ -199,7 +199,7 @@
 			);
 			mainGroup = AD000000000000000000000B;
 			packageReferences = (
-				AD0000000000000000000011 /* XCLocalSwiftPackageReference "." */,
+				AD0000000000000000000011 /* XCLocalSwiftPackageReference "Packages/AgentDockCore" */,
 				AD0000000000000000000012 /* XCRemoteSwiftPackageReference "SwiftTerm" */,
 			);
 			productRefGroup = AD000000000000000000000E /* Products */;
@@ -419,9 +419,9 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		AD0000000000000000000011 /* XCLocalSwiftPackageReference "." */ = {
+		AD0000000000000000000011 /* XCLocalSwiftPackageReference "Packages/AgentDockCore" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = ".";
+			relativePath = Packages/AgentDockCore;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -439,7 +439,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		AD0000000000000000000013 /* AgentDockCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AD0000000000000000000011 /* XCLocalSwiftPackageReference "." */;
+			package = AD0000000000000000000011 /* XCLocalSwiftPackageReference "Packages/AgentDockCore" */;
 			productName = AgentDockCore;
 		};
 		AD0000000000000000000014 /* SwiftTerm */ = {
@@ -449,7 +449,7 @@
 		};
 		AD0000000000000000000023 /* AgentDockCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = AD0000000000000000000011 /* XCLocalSwiftPackageReference "." */;
+			package = AD0000000000000000000011 /* XCLocalSwiftPackageReference "Packages/AgentDockCore" */;
 			productName = AgentDockCore;
 		};
 /* End XCSwiftPackageProductDependency section */

@@ -87,7 +87,8 @@ final class SessionStore {
     let illustrative: Bool
     private let persistence: SessionPersistence
     private let detector = StatusDetector()
-    private var timer: Timer?
+    /// Invalidated from `deinit`, which is nonisolated. The timer is only created on the main run loop.
+    nonisolated(unsafe) private var timer: Timer?
     private let pauseKey = "notificationsPausedUntil"
 
     init(persistence: SessionPersistence = .live, seeded: [LiveSession]? = nil, now: Date = Date()) {
@@ -103,7 +104,14 @@ final class SessionStore {
     }
 
     deinit {
-        timer?.invalidate()
+        let timer = timer
+        if Thread.isMainThread {
+            timer?.invalidate()
+        } else {
+            DispatchQueue.main.async {
+                timer?.invalidate()
+            }
+        }
     }
 
     var counts: StatusCounts {
@@ -152,7 +160,7 @@ final class SessionStore {
     }
 
     func requestClose(id: UUID) {
-        guard let session = session(id) else { return }
+        guard let session = session(id: id) else { return }
         if session.process == .running {
             pendingCloseID = id
         } else {
@@ -172,7 +180,7 @@ final class SessionStore {
     }
 
     func restart(id: UUID) {
-        guard let session = session(id) else { return }
+        guard let session = session(id: id) else { return }
         guard FileManager.default.isExecutableFile(atPath: session.executablePath) else {
             session.launchError = "\(session.agentName) is not on disk at \(session.executablePath)."
             session.process = .exited(code: nil)
@@ -200,7 +208,7 @@ final class SessionStore {
     }
 
     func beginRename(id: UUID) {
-        guard let session = session(id) else { return }
+        guard let session = session(id: id) else { return }
         renameText = session.name
         renameTarget = id
     }
@@ -208,7 +216,7 @@ final class SessionStore {
     func commitRename() {
         defer { renameTarget = nil }
         let trimmed = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let id = renameTarget, !trimmed.isEmpty, let session = session(id) else { return }
+        guard let id = renameTarget, !trimmed.isEmpty, let session = session(id: id) else { return }
         session.name = trimmed
         save()
     }
@@ -238,7 +246,7 @@ final class SessionStore {
 
     func send(_ text: String, to id: UUID) {
         TerminalRegistry.shared.send(text, to: id)
-        guard let session = session(id) else { return }
+        guard let session = session(id: id) else { return }
         now = Date()
         session.lastOutputAt = now
         if session.status == .waiting {

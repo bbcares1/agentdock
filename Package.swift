@@ -7,7 +7,10 @@ let package = Package(
         .library(name: "AgentDockCore", targets: ["AgentDockCore"]),
     ],
     targets: [
-        .target(name: "AgentDockCore"),
+        .target(
+            name: "AgentDockCore",
+            path: "Packages/AgentDockCore/Sources/AgentDockCore"
+        ),
         .testTarget(
             name: "AgentDockCoreTests",
             dependencies: ["AgentDockCore"]
