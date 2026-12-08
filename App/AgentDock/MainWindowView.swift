@@ -57,12 +57,7 @@ struct MainWindow: View {
         }
         .onAppear {
             guard !store.illustrative else { return }
-            // The window has to exist before this runs. Notification Center and
-            // NSApp are not touched from App.init; doing that deadlocks launch
-            // and the Dock icon bounces forever.
-            DispatchQueue.main.async {
-                AppLaunch.finishIfNeeded(store: store)
-            }
+            WaitingNotifier.requestPermission()
         }
     }
 

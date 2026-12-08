@@ -313,11 +313,8 @@ final class SessionStore {
         if let stored = UserDefaults.standard.object(forKey: pauseKey) as? Date, stored > Date() {
             notificationsPausedUntil = stored
         }
-        startClock()
-    }
-
-    func refreshDockBadge() {
         updateChrome()
+        startClock()
     }
 
     private func startClock() {
