@@ -137,7 +137,7 @@ struct EmptyStateView: View {
         ContentUnavailableView {
             Label("No sessions yet", systemImage: "terminal")
         } description: {
-            Text("Start Claude Code, Codex, Cursor CLI or Gemini CLI in a project folder.\nAgentDock lights up orange when one of them needs you.")
+            Text("Start a coding agent in a project folder.\nAgentDock lights up orange when it needs your input.")
         } actions: {
             Button("New Session…") {
                 model.isShowingNewSession = true

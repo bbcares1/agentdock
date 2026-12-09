@@ -9,7 +9,7 @@ struct WelcomeView: View {
 
     private static let appIcon: NSImage = {
         let url = Bundle.main.url(forResource: "AgentDock", withExtension: "icns")
-            ?? Bundle.module.url(forResource: "AgentDock", withExtension: "icns")
+            ?? AppResources.bundle.url(forResource: "AgentDock", withExtension: "icns")
         if let url,
            let image = NSImage(contentsOf: url) {
             return image

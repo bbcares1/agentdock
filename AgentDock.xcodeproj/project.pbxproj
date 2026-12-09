@@ -1,0 +1,271 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		21875E630000000000000001 /* libAgentDockCore.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 21875E630000000000000016 /* libAgentDockCore.a */; };
+		21875E630000000000000003 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = 21875E630000000000000004 /* SwiftTerm */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		21875E630000000000000017 /* AgentDockCore proxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 21875E63000000000000000E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 21875E630000000000000018;
+			remoteInfo = AgentDockCore;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		21875E630000000000000005 /* AgentDock.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = AgentDock.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		21875E630000000000000016 /* libAgentDockCore.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; path = libAgentDockCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		21875E630000000000000006 /* AgentDock sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = AgentDock;
+			path = Sources/AgentDock;
+			sourceTree = "<group>";
+		};
+		21875E630000000000000019 /* AgentDockCore sources */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = AgentDockCore;
+			path = Sources/AgentDockCore;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		21875E630000000000000007 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				21875E630000000000000001 /* libAgentDockCore.a in Frameworks */,
+				21875E630000000000000003 /* SwiftTerm in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		21875E630000000000000008 = {
+			isa = PBXGroup;
+			children = (
+				21875E630000000000000006 /* AgentDock sources */,
+				21875E630000000000000019 /* AgentDockCore sources */,
+				21875E630000000000000009 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		21875E630000000000000009 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				21875E630000000000000005 /* AgentDock.app */,
+				21875E630000000000000016 /* libAgentDockCore.a */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		21875E63000000000000000A /* AgentDock App */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 21875E63000000000000000B /* Target configurations */;
+			buildPhases = (
+				21875E63000000000000000C /* Sources */,
+				21875E630000000000000007 /* Frameworks */,
+				21875E63000000000000000D /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (21875E63000000000000001A /* AgentDockCore dependency */,);
+			fileSystemSynchronizedGroups = (21875E630000000000000006 /* AgentDock sources */,);
+			name = "AgentDock App";
+			packageProductDependencies = (21875E630000000000000004 /* SwiftTerm */,);
+			productName = AgentDock;
+			productReference = 21875E630000000000000005 /* AgentDock.app */;
+			productType = "com.apple.product-type.application";
+		};
+		21875E630000000000000018 /* AgentDockCore */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 21875E63000000000000001B /* Core configurations */;
+			buildPhases = (21875E63000000000000001C /* Core sources */,);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (21875E630000000000000019 /* AgentDockCore sources */,);
+			name = AgentDockCore;
+			productName = AgentDockCore;
+			productReference = 21875E630000000000000016 /* libAgentDockCore.a */;
+			productType = "com.apple.product-type.library.static";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		21875E63000000000000000E /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = 21875E63000000000000000F /* Project configurations */;
+			developmentRegion = en;
+			knownRegions = (en, Base,);
+			mainGroup = 21875E630000000000000008;
+			packageReferences = (21875E630000000000000011 /* SwiftTerm */,);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 21875E630000000000000009 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				21875E63000000000000000A /* AgentDock App */,
+				21875E630000000000000018 /* AgentDockCore */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		21875E63000000000000000D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		21875E63000000000000000C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		21875E63000000000000001C /* Core sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		21875E63000000000000001A /* AgentDockCore dependency */ = {
+			isa = PBXTargetDependency;
+			target = 21875E630000000000000018 /* AgentDockCore */;
+			targetProxy = 21875E630000000000000017 /* AgentDockCore proxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		21875E630000000000000012 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		21875E630000000000000013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SUPPORTED_PLATFORMS = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		21875E630000000000000014 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleIconFile = AgentDock.icns;
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.local.agentdock.xcode;
+				PRODUCT_NAME = AgentDock;
+			};
+			name = Debug;
+		};
+		21875E630000000000000015 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CURRENT_PROJECT_VERSION = 5;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleIconFile = AgentDock.icns;
+				MARKETING_VERSION = 0.3.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.local.agentdock.xcode;
+				PRODUCT_NAME = AgentDock;
+			};
+			name = Release;
+		};
+		21875E63000000000000001D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		21875E63000000000000001E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				DEFINES_MODULE = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		21875E63000000000000000B /* Target configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (21875E630000000000000014 /* Debug */, 21875E630000000000000015 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		21875E63000000000000000F /* Project configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (21875E630000000000000012 /* Debug */, 21875E630000000000000013 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		21875E63000000000000001B /* Core configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (21875E63000000000000001D /* Debug */, 21875E63000000000000001E /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		21875E630000000000000011 /* SwiftTerm */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/migueldeicaza/SwiftTerm.git";
+			requirement = {
+				kind = versionRange;
+				minimumVersion = 1.10.0;
+				maximumVersion = 1.19.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		21875E630000000000000004 /* SwiftTerm */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 21875E630000000000000011 /* SwiftTerm */;
+			productName = SwiftTerm;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 21875E63000000000000000E /* Project object */;
+}

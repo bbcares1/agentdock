@@ -20,6 +20,7 @@ final class PermissionCenter {
     let notificationsSupported: Bool
     @ObservationIgnored private var refreshTask: Task<Void, Never>?
     private(set) var isRequestingAuthorization = false
+    private(set) var showsDesktopAlerts = true
 
     init(live: Bool) {
         self.notificationsSupported = live && NotificationService.isSupportedEnvironment
@@ -52,7 +53,7 @@ final class PermissionCenter {
     func unavailableReason(for permission: AppPermission) -> String {
         switch permission {
         case .notifications:
-            return "Open the packaged AgentDock.app to enable macOS notifications. Build it with Scripts/make-app.sh."
+            return "Run AgentDock.xcodeproj in Xcode or open the packaged AgentDock.app to enable macOS notifications."
         }
     }
 
@@ -63,8 +64,9 @@ final class PermissionCenter {
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             let settings = await UNUserNotificationCenter.current().notificationSettings()
-            guard !Task.isCancelled else { return }
-            self?.update(.notifications, to: Self.state(for: settings))
+            guard !Task.isCancelled, let self else { return }
+            self.showsDesktopAlerts = settings.alertSetting == .enabled && settings.alertStyle != .none
+            self.update(.notifications, to: Self.state(for: settings.authorizationStatus))
         }
     }
 
@@ -104,10 +106,10 @@ final class PermissionCenter {
         }
     }
 
-    private static func state(for settings: UNNotificationSettings) -> PermissionState {
-        switch settings.authorizationStatus {
+    static func state(for authorization: UNAuthorizationStatus) -> PermissionState {
+        switch authorization {
         case .authorized:
-            return settings.alertSetting == .enabled ? .granted : .limited
+            return .granted
         case .provisional:
             return .limited
         case .denied:

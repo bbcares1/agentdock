@@ -114,11 +114,8 @@ final class SessionController: Identifiable {
         hasStarted = true
 
         let script = ShellCommand.launchScript(directory: folder.path, command: agent.commandWords)
-        var environment = Terminal.getEnvironmentVariables(termName: "xterm-256color", trueColor: true)
-        environment.append("SHELL=\(shellPath)")
-        environment.append("TERM_PROGRAM=AgentDock")
-        // A minimal PATH so the login shell can start; its profile files extend it.
-        environment.append("PATH=/usr/bin:/bin:/usr/sbin:/sbin")
+        let environment = AgentLocator.loginShellEnvironment(shellPath: shellPath)
+            .map { "\($0.key)=\($0.value)" }
 
         terminalView.startProcess(
             executable: shellPath,

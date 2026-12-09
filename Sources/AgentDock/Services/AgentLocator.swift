@@ -1,25 +1,25 @@
 import Foundation
 import AgentDockCore
+import SwiftTerm
 
-/// Whether an agent CLI can be found on the user's PATH.
+/// Whether an agent CLI can be found by the user's login shell.
 enum AgentAvailability: Equatable {
     case checking
-    case available(path: String)
-    case notFound
+    case available
+    case unavailable
 
     var label: String {
         switch self {
         case .checking: return "Checking…"
-        case .available: return "Ready on this Mac"
-        case .notFound: return "Not found on your PATH"
+        case .available: return "Available"
+        case .unavailable: return "Unavailable"
         }
     }
 
-    var isNotFound: Bool { self == .notFound }
+    var isAvailable: Bool { self == .available }
 }
 
-/// Resolves agent binaries through the user's login shell (`command -v`), off the main thread,
-/// so the result matches what they would see in their own terminal.
+/// Looks up all agent CLIs with one invocation of the user's login shell.
 enum AgentLocator {
     /// The user's login shell from the password database, falling back to $SHELL, then zsh.
     static func loginShellPath() -> String {
@@ -36,59 +36,71 @@ enum AgentLocator {
         return "/bin/zsh"
     }
 
-    /// Resolves one binary. Runs a login + interactive shell, so it can take a moment;
-    /// always call from a background task.
-    static func resolve(binary: String, shellPath: String, timeout: TimeInterval = 10) -> AgentAvailability {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: shellPath)
-        process.arguments = ShellCommand.loginShellArguments(script: ShellCommand.availabilityScript(binary: binary))
-        process.standardInput = FileHandle.nullDevice
-        let stdout = Pipe()
-        process.standardOutput = stdout
-        process.standardError = FileHandle.nullDevice
-
-        do {
-            try process.run()
-        } catch {
-            return .notFound
-        }
-
-        // Kill the shell if a start-up file hangs (e.g. waits for input).
-        let deadline = DispatchTime.now() + timeout
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: deadline) {
-            if process.isRunning {
-                process.terminate()
+    /// Both detection and session launch start with the same environment.
+    static func loginShellEnvironment(shellPath: String) -> [String: String] {
+        let terminalVariables = Terminal.getEnvironmentVariables(termName: "xterm-256color", trueColor: true)
+        var environment = [
+            "SHELL": shellPath,
+            "TERM_PROGRAM": "AgentDock",
+            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin"
+        ]
+        for variable in terminalVariables {
+            let parts = variable.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            if parts.count == 2 {
+                environment[String(parts[0])] = String(parts[1])
             }
         }
-
-        // Read to EOF before waiting, so a chatty rc file cannot fill the pipe and deadlock.
-        let data = stdout.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-
-        let output = String(decoding: data, as: UTF8.self)
-        if let path = ShellCommand.parseAvailabilityOutput(output) {
-            return .available(path: path)
-        }
-        return .notFound
+        return environment
     }
 
-    /// Resolves all given agents concurrently on background dispatch queues (the work blocks
-    /// on a child process, so it stays off Swift's cooperative thread pool).
     static func resolveAll(_ agents: [AgentKind], shellPath: String) async -> [String: AgentAvailability] {
-        let requests = agents.map { (id: $0.id, binary: $0.executable) }
+        guard !agents.isEmpty else { return [:] }
+        let script = ShellCommand.availabilityScript(binaries: agents.map(\.executable))
         return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                var results: [String: AgentAvailability] = [:]
-                let lock = NSLock()
-                DispatchQueue.concurrentPerform(iterations: requests.count) { index in
-                    let request = requests[index]
-                    let availability = AgentLocator.resolve(binary: request.binary, shellPath: shellPath)
-                    lock.lock()
-                    results[request.id] = availability
-                    lock.unlock()
+                let found = availableCommands(script: script, shellPath: shellPath)
+                let results = agents.map { agent in
+                    (agent.id, found.contains(agent.executable) ? AgentAvailability.available : .unavailable)
                 }
-                continuation.resume(returning: results)
+                continuation.resume(returning: Dictionary(uniqueKeysWithValues: results))
             }
+        }
+    }
+
+    private static func availableCommands(script: String, shellPath: String) -> Set<String> {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: shellPath)
+        process.arguments = ShellCommand.loginShellArguments(script: script)
+        process.environment = loginShellEnvironment(shellPath: shellPath)
+        process.standardInput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+
+        // A file avoids a full pipe or a background startup process holding it open.
+        let outputURL = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        do {
+            try Data().write(to: outputURL, options: .withoutOverwriting)
+        } catch {
+            return []
+        }
+        defer { try? FileManager.default.removeItem(at: outputURL) }
+
+        do {
+            let output = try FileHandle(forWritingTo: outputURL)
+            defer { try? output.close() }
+            process.standardOutput = output
+            let finished = DispatchSemaphore(value: 0)
+            process.terminationHandler = { _ in finished.signal() }
+            try process.run()
+            if finished.wait(timeout: .now() + 10) == .timedOut {
+                if process.isRunning {
+                    process.terminate()
+                }
+                return []
+            }
+            let data = try Data(contentsOf: outputURL)
+            return ShellCommand.parseAvailableCommands(String(decoding: data, as: UTF8.self))
+        } catch {
+            return []
         }
     }
 }

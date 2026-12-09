@@ -92,6 +92,25 @@ struct PermissionRow: View {
 
     var body: some View {
         let state = permissions.state(of: permission)
+        if permissions.notificationsSupported {
+            Button {
+                permissions.openSettings(for: permission)
+            } label: {
+                card(state: state, showsSettingsLink: true)
+            }
+            .buttonStyle(.plain)
+            .disabled(state == .checking || permissions.isRequestingAuthorization)
+            .accessibilityLabel("\(permission.title), \(state.displayName)")
+            .accessibilityHint("Open AgentDock’s notification settings in macOS")
+            .help(state == .notDetermined
+                ? "macOS will ask for permission before opening Notification Settings"
+                : "Open AgentDock’s notification settings in macOS")
+        } else {
+            card(state: state, showsSettingsLink: false)
+        }
+    }
+
+    private func card(state: PermissionState, showsSettingsLink: Bool) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: symbol)
                 .font(.title2)
@@ -112,7 +131,7 @@ struct PermissionRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                } else if state == .limited {
+                } else if state == .limited || (state == .granted && !permissions.showsDesktopAlerts) {
                     Text("Enable desktop alerts for AgentDock in System Settings to see banners.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -122,19 +141,16 @@ struct PermissionRow: View {
             Spacer(minLength: 12)
             VStack(alignment: .trailing, spacing: 6) {
                 PermissionStateLabel(state: state)
-                if permissions.notificationsSupported, state != .checking {
-                    Button("Open Notification Settings") {
-                        permissions.openSettings(for: permission)
-                    }
-                    .disabled(permissions.isRequestingAuthorization)
-                    .help(state == .notDetermined
-                        ? "macOS will ask for permission before opening Notification Settings"
-                        : "Open AgentDock’s notification settings in macOS")
+                if showsSettingsLink {
+                    Label("Open Notification Settings", systemImage: "arrow.up.right")
+                        .font(.caption)
+                        .foregroundStyle(Color.accentColor)
                 }
             }
         }
         .padding(14)
         .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
+        .contentShape(Rectangle())
     }
 
     private var symbol: String {

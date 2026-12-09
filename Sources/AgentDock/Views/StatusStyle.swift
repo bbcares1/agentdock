@@ -151,7 +151,7 @@ enum MenuBarIcon {
     }
 
     private static func append(_ image: NSImage, resource: String, pointSize: NSSize) {
-        guard let url = Bundle.module.url(forResource: resource, withExtension: "png"),
+        guard let url = AppResources.bundle.url(forResource: resource, withExtension: "png"),
               let data = try? Data(contentsOf: url),
               let rep = NSBitmapImageRep(data: data)
         else { return }

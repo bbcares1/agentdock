@@ -18,8 +18,16 @@ struct NewSessionSheet: View {
         AgentKind.builtIn.first { $0.id == selectedAgentID } ?? .claudeCode
     }
 
+    private var availableAgents: [AgentKind] {
+        AgentKind.builtIn.filter { model.availability(of: $0).isAvailable }
+    }
+
+    private var orderedAgents: [AgentKind] {
+        availableAgents + AgentKind.builtIn.filter { !model.availability(of: $0).isAvailable }
+    }
+
     private var canStart: Bool {
-        folder != nil && !model.availability(of: selectedAgent).isNotFound
+        folder != nil && model.availability(of: selectedAgent).isAvailable
     }
 
     var body: some View {
@@ -33,17 +41,22 @@ struct NewSessionSheet: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 fieldLabel("Agent")
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                    ForEach(AgentKind.builtIn) { agent in
-                        AgentCard(
-                            agent: agent,
-                            availability: model.availability(of: agent),
-                            isSelected: agent.id == selectedAgentID
-                        ) {
-                            selectedAgentID = agent.id
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                        ForEach(orderedAgents) { agent in
+                            let availability = model.availability(of: agent)
+                            AgentCard(
+                                agent: agent,
+                                availability: availability,
+                                isSelected: availability.isAvailable && agent.id == selectedAgentID
+                            ) {
+                                selectedAgentID = agent.id
+                            }
                         }
                     }
+                    .padding(2)
                 }
+                .frame(height: 194)
             }
 
             VStack(alignment: .leading, spacing: 8) {
@@ -89,8 +102,8 @@ struct NewSessionSheet: View {
             .help("Planned: run the agent in its own git worktree so its edits stay away from your working copy.")
 
             HStack {
-                if model.availability(of: selectedAgent).isNotFound {
-                    Label("\(selectedAgent.displayName) (`\(selectedAgent.executable)`) was not found on your PATH.", systemImage: "exclamationmark.triangle")
+                if model.availability(of: selectedAgent) == .unavailable && availableAgents.isEmpty {
+                    Label("No agent CLIs were found by your login shell.", systemImage: "exclamationmark.triangle")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -110,7 +123,7 @@ struct NewSessionSheet: View {
             }
         }
         .padding(24)
-        .frame(width: 560)
+        .frame(width: 640)
         .onAppear {
             model.refreshAgentAvailability()
             preselectFirstAvailableAgent()
@@ -129,11 +142,8 @@ struct NewSessionSheet: View {
 
     /// If the current choice is not installed, move to the first agent that is.
     private func preselectFirstAvailableAgent() {
-        guard model.availability(of: selectedAgent).isNotFound else { return }
-        if let firstAvailable = AgentKind.builtIn.first(where: {
-            if case .available = model.availability(of: $0) { return true }
-            return false
-        }) {
+        guard !model.availability(of: selectedAgent).isAvailable else { return }
+        if let firstAvailable = availableAgents.first {
             selectedAgentID = firstAvailable.id
         }
     }
@@ -203,14 +213,9 @@ struct AgentCard: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(agent.displayName)
                         .font(.body.weight(.semibold))
-                    HStack(spacing: 4) {
-                        if availability == .checking {
-                            ProgressView().controlSize(.mini)
-                        }
-                        Text(availability.label)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text(availability.label)
+                        .font(.caption)
+                        .foregroundStyle(availability.isAvailable ? Color.green : Color.secondary)
                 }
                 Spacer(minLength: 0)
             }
@@ -225,16 +230,21 @@ struct AgentCard: View {
                     .stroke(isSelected ? Color.accentColor : Color(nsColor: .separatorColor), lineWidth: isSelected ? 2 : 1)
             )
             .contentShape(RoundedRectangle(cornerRadius: 9))
-            .opacity(availability.isNotFound ? 0.55 : 1)
         }
         .buttonStyle(.plain)
+        .disabled(!availability.isAvailable)
         .help(helpText)
     }
 
     private var helpText: String {
-        availability.isNotFound
-            ? "\(agent.executable) was not found by your login shell. Install it, or fix PATH in your shell profile."
-            : "Runs \(agent.executable) through your login shell."
+        switch availability {
+        case .checking:
+            return "Looking for \(agent.executable) in your login shell."
+        case .available:
+            return "Runs \(agent.commandWords.joined(separator: " ")) through your login shell."
+        case .unavailable:
+            return "\(agent.executable) was not found by your login shell."
+        }
     }
 }
 

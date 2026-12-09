@@ -17,7 +17,7 @@ public enum PermissionState: String, CaseIterable, Sendable {
     public var displayName: String {
         switch self {
         case .checking: return "Checking…"
-        case .granted: return "Granted"
+        case .granted: return "Enabled"
         case .limited: return "Limited"
         case .notDetermined: return "Not requested yet"
         case .denied: return "Denied"

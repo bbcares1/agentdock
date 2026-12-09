@@ -22,15 +22,19 @@ The download requires macOS 14 Sonoma or later and an Apple silicon Mac.
 
 1. Download the macOS ZIP from [Releases](https://github.com/bbcares1/agentdock/releases/latest).
 2. Unzip it, move `AgentDock.app` to **Applications**, and open it from there. If you're updating, quit AgentDock before replacing the old copy.
-3. Set up at least one supported CLI in your terminal. AgentDock works with Claude Code (`claude`), Codex (`codex`), Cursor CLI (`cursor-agent`), and Gemini CLI (`gemini`).
+3. Set up at least one supported CLI in your terminal, such as Claude Code (`claude`), Codex (`codex`), or OpenCode (`opencode`).
 
 The download is ad-hoc signed and has no Apple notarization. For first-launch prompts, see [Apple's macOS instructions](https://support.apple.com/en-us/102445).
 
 ## Use AgentDock
 
-1. Click **New Session…**, choose an agent and a project folder, and start the session.
+1. Click **New Session…** to check which agent commands your login shell can find. Choose an agent marked **Available** and a project folder, then start the session.
 2. Switch between sessions with the tabs, the sidebar, or the AgentDock menu bar icon. Orange sessions are waiting for your input. Reply directly in the embedded terminal.
-3. To get alerts for waiting, completed, or failed sessions while you're away, choose **Open Notification Settings** during setup or under **AgentDock → Settings…**. Turn on **Allow Notifications** and desktop alerts. Click a notification to return to its session.
+3. Click **Notifications** during setup or under **AgentDock → Settings…**. Turn on **Allow Notifications** and desktop alerts in System Settings. AgentDock refreshes the permission status when you return. Click a notification to return to its session.
+
+## Run from source
+
+Open `AgentDock.xcodeproj` in Xcode 16 or later. Select **AgentDock App → My Mac** and press ⌘R to run the app with macOS notifications. From the terminal, `Scripts/make-app.sh` builds the app at `dist/AgentDock.app`.
 
 ## Keyboard shortcuts
 

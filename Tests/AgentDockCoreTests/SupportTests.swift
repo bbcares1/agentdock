@@ -87,8 +87,18 @@ final class ShellCommandTests: XCTestCase {
     }
 
     func testBuiltInAgents() {
-        XCTAssertEqual(AgentKind.builtIn.map(\.displayName), ["Claude Code", "Codex", "Cursor CLI", "Gemini CLI"])
-        XCTAssertEqual(Set(AgentKind.builtIn.map(\.id)).count, 4)
+        let agents = AgentKind.builtIn
+        XCTAssertEqual(agents.map(\.executable), [
+            "claude", "codex", "grok", "cursor-agent", "copilot", "muse", "dsh", "zcode",
+            "opencode", "mimo", "amp", "openclaude", "agy", "pi", "omp", "hermes",
+            "devin", "goose", "auggie", "autohand", "crush", "cline", "codebuddy", "codebuff",
+            "freebuff", "command-code", "cn", "droid", "kilo", "kimi", "kiro-cli", "vibe",
+            "qwen", "acli", "gemini"
+        ])
+        XCTAssertEqual(Set(agents.map(\.id)).count, agents.count)
+        XCTAssertEqual(agents.filter { !$0.arguments.isEmpty }.map(\.commandWords), [
+            ["dsh", "tui"], ["goose", "session"], ["kiro-cli", "chat"], ["acli", "rovodev", "run"]
+        ])
     }
 }
 

@@ -187,23 +187,24 @@ final class AppModel {
     func loadPreviewSessions(_ previewSessions: [SessionController]) {
         sessions = previewSessions
         selectedSessionID = previewSessions.first?.id
-        for agent in AgentKind.builtIn {
-            agentAvailability[agent.id] = agent.id == AgentKind.geminiCLI.id ? .notFound : .available(path: "/usr/local/bin/\(agent.executable)")
-        }
+        let availableAgents: Set<AgentKind> = [.claudeCode, .codex, .cursorCLI]
+        agentAvailability = Dictionary(uniqueKeysWithValues: AgentKind.builtIn.map { agent in
+            (agent.id, availableAgents.contains(agent) ? .available : .unavailable)
+        })
     }
     #endif
 
     // MARK: Agent availability
 
     func refreshAgentAvailability() {
-        guard isLive, availabilityTask == nil else { return }
-        for agent in AgentKind.builtIn where agentAvailability[agent.id] == nil {
-            agentAvailability[agent.id] = .checking
-        }
+        guard isLive else { return }
+        availabilityTask?.cancel()
+        agentAvailability = [:]
         let shell = shellPath
         availabilityTask = Task { [weak self] in
+            guard !Task.isCancelled else { return }
             let results = await AgentLocator.resolveAll(AgentKind.builtIn, shellPath: shell)
-            guard let self else { return }
+            guard !Task.isCancelled, let self else { return }
             self.agentAvailability = results
             self.availabilityTask = nil
         }
