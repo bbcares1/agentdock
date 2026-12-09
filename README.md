@@ -2,6 +2,12 @@
   <img src="Resources/AppIcon/AppIcon.appiconset/icon_256x256.png" width="144" alt="AgentDock icon">
 </p>
 
+<p align="center">
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT">
+  </a>
+</p>
+
 <h1 align="center">AgentDock</h1>
 
 <p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a></p>
