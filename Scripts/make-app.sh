@@ -13,8 +13,8 @@ cd "$(dirname "$0")/.."
 
 CONFIG="${CONFIG:-release}"
 BUNDLE_ID="${BUNDLE_ID:-dev.local.agentdock}"
-VERSION="${VERSION:-0.3.0}"
-BUILD_NUMBER="${BUILD_NUMBER:-5}"
+VERSION="${VERSION:-0.3.1}"
+BUILD_NUMBER="${BUILD_NUMBER:-6}"
 APP="dist/AgentDock.app"
 
 echo "==> swift build -c $CONFIG"

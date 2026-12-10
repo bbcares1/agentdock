@@ -23,6 +23,7 @@ final class AppModel {
     let onboarding: OnboardingFlow
     @ObservationIgnored private var tickTask: Task<Void, Never>?
     @ObservationIgnored private var availabilityTask: Task<Void, Never>?
+    @ObservationIgnored private var deferredWaitingNotifications: Set<UUID> = []
     let shellPath: String
     /// Opens the main window via SwiftUI's `openWindow`; registered by a scene view.
     @ObservationIgnored var openMainWindow: (() -> Void)?
@@ -39,7 +40,7 @@ final class AppModel {
         self.permissions = permissions
         self.onboarding = OnboardingFlow(live: live, permissions: permissions)
         notifications?.onOpenSession = { [weak self] id in
-            self?.jump(to: id)
+            self?.jump(to: id, preferActiveSpace: true)
         }
         if live {
             startTicking()
@@ -125,6 +126,7 @@ final class AppModel {
         session.onStatusChange = nil
         session.onAttentionEvent = nil
         session.terminate()
+        deferredWaitingNotifications.remove(id)
         notifications?.removeNotifications(for: id)
         sessions.remove(at: index)
         if selectedSessionID == id {
@@ -141,11 +143,11 @@ final class AppModel {
     }
 
     /// Selects a session and brings the main window forward.
-    func jump(to id: UUID) {
+    func jump(to id: UUID, preferActiveSpace: Bool = false) {
         guard sessions.contains(where: { $0.id == id }) else { return }
         selectedSessionID = id
         notifications?.removeNotifications(for: id)
-        bringMainWindowForward()
+        bringMainWindowForward(preferActiveSpace: preferActiveSpace)
     }
 
     /// ⌘1–⌘9: the Nth row of the quick-navigation list (the Nth tab). Focuses it in the main
@@ -233,6 +235,7 @@ final class AppModel {
         if let until = notificationsPausedUntil, until <= Date() {
             notificationsPausedUntil = nil
         }
+        postDeferredWaitingNotifications()
     }
 
     private func sessionStatusChanged(_ session: SessionController, from old: SessionStatus, to new: SessionStatus) {
@@ -243,17 +246,25 @@ final class AppModel {
             Task { @MainActor [weak self, weak session] in
                 try? await Task.sleep(nanoseconds: UInt64(SessionController.repeatWaitingWindow * 1_000_000_000))
                 guard let self, let session, session.status != .waiting else { return }
+                self.deferredWaitingNotifications.remove(session.id)
                 self.notifications?.removeWaitingNotification(for: session.id)
             }
         }
     }
 
-    /// True when the active window is AgentDock's main window or an attached sheet. Notifications
-    /// are only for when the user is somewhere else.
-    private var isMainWindowInFront: Bool {
-        guard NSApp.isActive, let keyWindow = NSApp.keyWindow else { return false }
+    private func postDeferredWaitingNotifications() {
+        guard !deferredWaitingNotifications.isEmpty, !areNotificationsPaused,
+              mainWindow?.isOnActiveSpace == false else { return }
+        for session in waitingSessions where deferredWaitingNotifications.contains(session.id) {
+            notify(session, .waiting)
+        }
+    }
+
+    /// A key window on another Space can still be reported as visible by AppKit.
+    func isMainWindowInFront(keyWindow: NSWindow?) -> Bool {
+        guard let keyWindow else { return false }
         let window = keyWindow.sheetParent ?? keyWindow
-        return isMainWindow(window) && window.isVisible && !window.isMiniaturized
+        return isMainWindow(window) && window.isVisible && !window.isMiniaturized && window.isOnActiveSpace
     }
 
     /// Posts a notification for waiting / done / error, unless the user is in AgentDock or
@@ -261,13 +272,20 @@ final class AppModel {
     ///
     /// Title: the project. Body: agent + state, e.g. "Claude Code is waiting for your reply".
     private func notify(_ session: SessionController, _ event: AttentionEvent) {
-        let inFront = isMainWindowInFront
+        let inFront = isMainWindowInFront(keyWindow: NSApp.isActive ? NSApp.keyWindow : nil)
         NotificationService.log.info("\(String(describing: event), privacy: .public) for \(session.project, privacy: .public); paused: \(self.areNotificationsPaused, privacy: .public), main window in front: \(inFront, privacy: .public)")
-        guard !areNotificationsPaused, !inFront, let notifications else { return }
+        guard !areNotificationsPaused, let notifications else { return }
+        if inFront {
+            if case .waiting = event {
+                deferredWaitingNotifications.insert(session.id)
+            }
+            return
+        }
 
         let agent = session.agent.displayName
         switch event {
         case .waiting:
+            deferredWaitingNotifications.remove(session.id)
             notifications.postWaiting(sessionID: session.id, title: session.project, body: "\(agent) is waiting for your reply")
         case .taskDone:
             notifications.postFinished(sessionID: session.id, title: session.project, body: "\(agent) is done")
@@ -287,16 +305,32 @@ final class AppModel {
     // MARK: Helpers
 
     /// Activates the app and shows the main window, reopening it if it was closed.
-    func bringMainWindowForward() {
+    func bringMainWindowForward(preferActiveSpace: Bool = false) {
         NSApp.unhideWithoutActivation()
-        NSApp.activate(ignoringOtherApps: true)
-        if let window = NSApp.windows.first(where: { isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }) {
-            if window.isMiniaturized {
-                window.deminiaturize(nil)
-            }
-            window.makeKeyAndOrderFront(nil)
-        } else {
+        guard let window = NSApp.windows.first(where: { isMainWindow($0) && ($0.isVisible || $0.isMiniaturized) }) else {
+            NSApp.activate(ignoringOtherApps: true)
             openMainWindow?()
+            return
+        }
+
+        // A notification click can bring a regular window to the current Space.
+        // Full-screen windows stay on their own Space and use normal activation.
+        let moveToActiveSpace = preferActiveSpace
+            && !window.isOnActiveSpace
+            && !window.styleMask.contains(.fullScreen)
+            && window.collectionBehavior.isDisjoint(with: [.canJoinAllSpaces, .moveToActiveSpace])
+        if moveToActiveSpace {
+            window.collectionBehavior.insert(.moveToActiveSpace)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        window.makeKeyAndOrderFront(nil)
+        if moveToActiveSpace {
+            DispatchQueue.main.async { [weak window] in
+                window?.collectionBehavior.remove(.moveToActiveSpace)
+            }
         }
     }
 
