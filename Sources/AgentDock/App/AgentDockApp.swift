@@ -48,7 +48,7 @@ struct AgentDockApp: App {
 
         // AgentDock > Settings… (⌘,), added to the app menu by SwiftUI.
         Settings {
-            SettingsView(permissions: model.permissions)
+            SettingsView(permissions: model.permissions, updates: model.updates)
         }
 
         MenuBarExtra {

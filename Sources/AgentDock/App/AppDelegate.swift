@@ -17,9 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         // Touch the shared model early so the status timer and notification delegate are
         // installed before any notification response is delivered at launch.
-        _ = AppModel.shared
+        let model = AppModel.shared
+        Task { await model.updates.checkAtLaunch() }
         // ⌘J and ⌘1–⌘9, ahead of the menus and of whatever view has keyboard focus.
-        let monitor = KeyboardShortcutMonitor(model: .shared, quickNav: .shared)
+        let monitor = KeyboardShortcutMonitor(model: model, quickNav: .shared)
         monitor.install()
         keyboardMonitor = monitor
     }

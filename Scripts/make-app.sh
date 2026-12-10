@@ -13,8 +13,8 @@ cd "$(dirname "$0")/.."
 
 CONFIG="${CONFIG:-release}"
 BUNDLE_ID="${BUNDLE_ID:-dev.local.agentdock}"
-VERSION="${VERSION:-0.3.2}"
-BUILD_NUMBER="${BUILD_NUMBER:-7}"
+VERSION="${VERSION:-0.3.3}"
+BUILD_NUMBER="${BUILD_NUMBER:-8}"
 MIN_MACOS_VERSION="14.0"
 APP="dist/AgentDock.app"
 

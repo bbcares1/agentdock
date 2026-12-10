@@ -20,6 +20,26 @@ struct RootView: View {
                 MainWindowView(model: model)
             }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if let release = model.updates.availableRelease, !model.updates.isReminderDismissed {
+                HStack(spacing: 12) {
+                    Label("AgentDock \(release.version) is available.", systemImage: "arrow.down.circle")
+                    Spacer()
+                    Link("View Release", destination: release.url)
+                    Button {
+                        model.updates.dismissReminder()
+                    } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss update reminder")
+                    .help("Dismiss update reminder")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 9)
+                .background(.bar)
+            }
+        }
         .background(
             WindowReader { window in
                 if let window {

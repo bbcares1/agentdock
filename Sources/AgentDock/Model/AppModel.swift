@@ -17,6 +17,7 @@ final class AppModel {
     private(set) var notificationsPausedUntil: Date?
 
     let notifications: NotificationService?
+    let updates = AppUpdates()
     /// Notification (and any future) permission status, shared by onboarding and Settings.
     let permissions: PermissionCenter
     /// Welcome -> permission check -> main UI.

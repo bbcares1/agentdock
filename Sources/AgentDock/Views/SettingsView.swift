@@ -1,16 +1,26 @@
 import SwiftUI
 import AgentDockCore
 
-/// AgentDock > Settings… (⌘,): theme, welcome screen at launch, and permission status.
+/// AgentDock > Settings… (⌘,).
 @MainActor
 struct SettingsView: View {
     let permissions: PermissionCenter
+    let updates: AppUpdates
 
     @AppStorage(AppTheme.defaultsKey) private var themeRawValue = AppTheme.fallback.rawValue
     @AppStorage(WelcomePreferences.showAtLaunchKey) private var showWelcomeAtLaunch = false
 
     var body: some View {
         Form {
+            Section("About") {
+                LabeledContent("Version", value: updates.installedVersion ?? "Development build")
+                if let release = updates.availableRelease {
+                    LabeledContent("Update available") {
+                        Link("Version \(release.version)", destination: release.url)
+                    }
+                }
+            }
+
             Section("Appearance") {
                 // Segmented (NSSegmentedControl): each option is its own accessibility element
                 // with its own frame. The `.radioGroup` style exposed all three as "Theme" at
@@ -57,6 +67,7 @@ struct SettingsView: View {
 
 #if DEBUG
 #Preview("Settings") {
-    SettingsView(permissions: PreviewData.model().permissions)
+    let model = PreviewData.model()
+    SettingsView(permissions: model.permissions, updates: model.updates)
 }
 #endif
