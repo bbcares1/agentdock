@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Resources/AppIcon/AppIcon.appiconset/icon_256x256.png" width="144" alt="AgentDock 应用图标">
+  <img src="Resources/AppIcon.xcassets/AppIcon.appiconset/icon_256x256.png" width="144" alt="AgentDock 应用图标">
 </p>
 
 <h1 align="center">AgentDock</h1>

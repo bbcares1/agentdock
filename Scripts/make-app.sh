@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Wraps the SwiftPM-built AgentDock executable in a minimal .app bundle so that
 # macOS notifications (UNUserNotificationCenter) work: they need a bundle identifier.
-# Also installs AgentDock.icns and points CFBundleIconFile at it, so Finder and the
-# Dock show the app icon. The menu bar mark ships in the SwiftPM resource bundle.
+# Compiles the app icon catalog for macOS. The menu bar mark ships in the SwiftPM
+# resource bundle.
 #
 # Usage:  Scripts/make-app.sh                # release build -> dist/AgentDock.app
 #         BUNDLE_ID=com.you.agentdock Scripts/make-app.sh
@@ -13,8 +13,9 @@ cd "$(dirname "$0")/.."
 
 CONFIG="${CONFIG:-release}"
 BUNDLE_ID="${BUNDLE_ID:-dev.local.agentdock}"
-VERSION="${VERSION:-0.3.1}"
-BUILD_NUMBER="${BUILD_NUMBER:-6}"
+VERSION="${VERSION:-0.3.2}"
+BUILD_NUMBER="${BUILD_NUMBER:-7}"
+MIN_MACOS_VERSION="14.0"
 APP="dist/AgentDock.app"
 
 echo "==> swift build -c $CONFIG"
@@ -26,14 +27,14 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/AgentDock" "$APP/Contents/MacOS/AgentDock"
 
-# Finder and the Dock read the app icon from the bundle itself, not from a nested
-# SwiftPM resource bundle. CFBundleIconFile names this file without the extension.
-ICON_SRC="Sources/AgentDock/Resources/AgentDock.icns"
-if [[ ! -f "$ICON_SRC" ]]; then
-  echo "error: missing $ICON_SRC" >&2
-  exit 1
-fi
-cp "$ICON_SRC" "$APP/Contents/Resources/AgentDock.icns"
+echo "==> compiling the app icon"
+ICON_INFO="$(mktemp -t agentdock-icon)"
+trap 'rm -f "$ICON_INFO"' EXIT
+xcrun --sdk macosx actool --compile "$APP/Contents/Resources" \
+  --platform macosx --target-device mac --minimum-deployment-target "$MIN_MACOS_VERSION" \
+  --app-icon AppIcon --output-partial-info-plist "$ICON_INFO" Resources/AppIcon.xcassets
+ICON_FILE="$(plutil -extract CFBundleIconFile raw -o - "$ICON_INFO")"
+ICON_NAME="$(plutil -extract CFBundleIconName raw -o - "$ICON_INFO")"
 
 # SwiftPM resource bundles (AgentDock_AgentDock.bundle holds the app and menu bar icons,
 # SwiftTerm_SwiftTerm.bundle holds SwiftTerm's own resources).
@@ -54,12 +55,13 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>AgentDock</string>
   <key>CFBundleDisplayName</key><string>AgentDock</string>
-  <key>CFBundleIconFile</key><string>AgentDock</string>
+  <key>CFBundleIconFile</key><string>${ICON_FILE}</string>
+  <key>CFBundleIconName</key><string>${ICON_NAME}</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>
   <key>LSMultipleInstancesProhibited</key><true/>
-  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>LSMinimumSystemVersion</key><string>${MIN_MACOS_VERSION}</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
